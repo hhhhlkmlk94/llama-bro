@@ -40,8 +40,8 @@ class ServerScreenTest {
         }
         rule.onNodeWithTag("pairing_code").assertTextEquals("4821")
         rule.onNodeWithText("192.168.1.12 · Mac · Chrome", substring = true).assertExists()
-        rule.onNodeWithText("Approve").performClick()
-        rule.onNodeWithText("Deny").performClick()
+        rule.onNodeWithText("允许").performClick()
+        rule.onNodeWithText("拒绝").performClick()
         assertEquals(listOf(true, false), answers)
     }
 

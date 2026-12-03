@@ -61,6 +61,6 @@ class LargeTextNamesTest {
 
     @Test fun atTwiceTheFontASegmentsLabelIsWhole() {
         showLarge { InferenceModelPreview(SamplingStates().values.first()) }
-        assertWhole(hasText("Not thinking"), "\"Not thinking\"")
+        assertWhole(hasText("关闭思考"), "\"关闭思考\"")
     }
 }

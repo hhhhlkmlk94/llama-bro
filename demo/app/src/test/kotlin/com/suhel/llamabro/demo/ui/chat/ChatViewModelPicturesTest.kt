@@ -137,7 +137,7 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             val vm = viewModel()
             vm.attachWith { throw IOException("not an image") }
             eventually("the line") { vm.problem.value != null }
-            assertEquals("That photo couldn't be opened.", vm.problem.value)
+            assertEquals("无法打开该图片。", vm.problem.value)
             assertTrue(
                 vm.composer.value.attachments
                     .isEmpty(),
@@ -209,7 +209,7 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             val vm = viewModel(saved = saved, draftPictureExists = { it == "kept.jpg" })
             assertEquals(listOf("kept.jpg"), vm.composer.value.attachments)
             assertEquals("look", vm.composer.value.text)
-            assertEquals("A photo in your draft is gone.", vm.problem.value)
+            assertEquals("草稿中的一张图片已丢失。", vm.problem.value)
             // the saved state is cleaned too, so the next restore doesn't say it again
             assertEquals(arrayListOf("kept.jpg"), saved.get<ArrayList<String>>("draft.images"))
         }

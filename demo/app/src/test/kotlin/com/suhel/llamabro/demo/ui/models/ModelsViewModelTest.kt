@@ -9,6 +9,8 @@ import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.LocalImportException
 import com.suhel.llamabro.demo.models.LocalModelMeta
 import com.suhel.llamabro.demo.models.ModelRepository
+import com.suhel.llamabro.demo.models.installed
+import com.suhel.llamabro.demo.ui.keepAlive
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -150,6 +152,7 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             fake.onImportModel = {
                 LocalModelMeta(
                     id = "qwen3-5-0-8b",
+                    key = localSwift.toString(),
                     name = "Qwen3.5 0.8B",
                     fileName = "Qwen3.5-0.8B.gguf",
                     sizeBytes = 700_000_000,

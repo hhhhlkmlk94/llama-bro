@@ -325,7 +325,7 @@ class ChatEngineTest {
             chat.send("a very long message", emptyList())
             eventually("limit shown") { chat.limit.value != null }
             assertEquals(LimitAction.StartNewChat, chat.limit.value!!.action)
-            assertEquals("This chat is longer than Qwen3.5 0.8B can hold.", chat.limit.value!!.line)
+            assertEquals("当前对话长度已超出 Qwen3.5 0.8B 的上下文容量上限。", chat.limit.value!!.line)
             // the chat's rows follow the database a moment after the limit is set
             eventually("the reply failed") {
                 rows(chat).any { it.kind == MessageKind.Assistant && it.state == MessageState.Failed }
@@ -500,7 +500,7 @@ class ChatEngineTest {
             val chat = newChat()
             chat.send("hi", emptyList())
             eventually("failed") { rows(chat).any { it.state == MessageState.Failed } }
-            assertEquals("That didn't work.", rows(chat).first { it.state == MessageState.Failed }.failure)
+            assertEquals("生成失败。", rows(chat).first { it.state == MessageState.Failed }.failure)
             chat.regenerate(1)
             eventually("recovered") {
                 rows(chat).let { r ->
@@ -590,19 +590,19 @@ class ChatEngineTest {
                 retryable = false,
             )
         // what stopped and why, never "paused": a pause is the person's own
-        assertEquals(Limit("The connection dropped.", LimitAction.Retry, "Try again"), Limits.forDownload(network))
+        assertEquals(Limit("操作连接已断开。", LimitAction.Retry, "重试"), Limits.forDownload(network))
         assertEquals(
-            "Hugging Face is busy right now.",
+            "请求过于频繁，请稍后再试。",
             Limits.forDownload(DownloadFailure(DownloadFailure.Kind.RateLimited, retryable = true)).line,
         )
         assertEquals(
-            "The download stopped.",
+            "导入已停止。",
             Limits.forDownload(DownloadFailure(DownloadFailure.Kind.NotFound, retryable = true)).line,
         )
         assertEquals(
-            Limit("This model needs a Hugging Face token.", LimitAction.AddToken, "Add token"),
+            Limit("没有访问该文件的权限。", LimitAction.AddToken, "去设置"),
             Limits.forDownload(auth),
         )
-        assertEquals("Hugging Face wouldn't give us this file.", Limits.forDownload(bad).line)
+        assertEquals("读取模型文件失败。", Limits.forDownload(bad).line)
     }
 }

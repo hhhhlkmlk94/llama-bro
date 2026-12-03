@@ -184,7 +184,7 @@ class ReadAloudTest {
                 )
             reader.toggle(1L, "Hi.")
             eventually("the line") { problem.get() != null }
-            assertEquals("That reply couldn't be read aloud.", problem.get())
+            assertEquals("无法朗读该回复。", problem.get())
             withTimeout(TIMEOUT) { reader.reading.first { it == null } }
             fake.speech(ShortArray(4_800))
             reader.toggle(2L, "Again.")

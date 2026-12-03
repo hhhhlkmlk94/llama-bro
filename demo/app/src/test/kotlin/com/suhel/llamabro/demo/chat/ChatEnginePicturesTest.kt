@@ -159,7 +159,7 @@ class ChatEnginePicturesTest {
             eventually("model ready") { chat.model.value is ChatModelState.Ready }
             chat.send("look", listOf("a.jpg"))
             eventually("limit shown") { chat.limit.value != null }
-            assertEquals("Llama 3.2 3B can't see images. Qwen3.5 0.8B can.", chat.limit.value!!.line)
+            assertEquals("Llama 3.2 3B 无法识别图片。Qwen3.5 0.8B 支持视觉输入。", chat.limit.value!!.line)
             assertEquals(LimitAction.UseVisionModel, chat.limit.value!!.action)
             assertEquals(0, fake.chatRequests.size)
             assertEquals(0, rows(chat).size)

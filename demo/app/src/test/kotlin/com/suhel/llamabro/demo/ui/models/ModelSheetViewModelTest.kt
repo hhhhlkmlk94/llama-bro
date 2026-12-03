@@ -38,6 +38,7 @@ class ModelSheetViewModelTest {
     private val baseMeta =
         LocalModelMeta(
             id = "qwen3-5-4b",
+            key = key.toString(),
             name = "Qwen3.5 4B",
             fileName = "Qwen3.5-4B-Q4_K_M.gguf",
             sizeBytes = 2_740_937_888L,
@@ -144,6 +145,7 @@ class ModelSheetViewModelTest {
             val embedMeta =
                 LocalModelMeta(
                     id = "library-embedder",
+                    key = embedKey.toString(),
                     name = "BGE Small",
                     fileName = "bge.gguf",
                     sizeBytes = 36_000_000L,

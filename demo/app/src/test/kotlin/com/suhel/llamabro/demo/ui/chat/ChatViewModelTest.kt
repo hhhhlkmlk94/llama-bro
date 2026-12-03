@@ -45,7 +45,7 @@ class ChatViewModelTest : ChatViewModelFixture() {
             vm.onText("Hi there")
             vm.send()
             eventually("the line") { vm.problem.value != null }
-            assertEquals("That message couldn't be sent.", vm.problem.value)
+            assertEquals("该消息发送失败。", vm.problem.value)
             assertEquals("Hi there", vm.composer.value.text)
         }
 

@@ -120,13 +120,13 @@ class LocalModelStoreTest {
             assertEquals("Qwen3.5 4B", Names.of(key))
             assertTrue(meta.thinks)
             assertFalse(meta.takesImages)
-            assertTrue(store.source(key) is ModelSource.File)
+            assertEquals(ModelSource.file(File(root, "${meta.id}/model.gguf").absolutePath), store.source(key))
             assertEquals(0.6f, store.cardSampling(key)?.answering?.get(Knob.Temperature))
 
             val updated = store.importMmproj(key, mmprojUri)
             assertEquals("mmproj-F16.gguf", updated.mmprojFileName)
             assertTrue(updated.takesImages)
-            assertEquals(true, store.senses(key)?.images)
+            assertEquals(true, store.senses(key)?.sees)
 
             // Reload from disk in a fresh LocalModelStore instance
             val reloaded = LocalModelStore(root, source)

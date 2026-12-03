@@ -184,7 +184,7 @@ class ChatItemsTest {
     @Test fun speedIsAbsentWhenNotMeasured() {
         assertNull(ChatItems.speed(null))
         assertNull(ChatItems.speed(0.0))
-        assertEquals("12 words/s", ChatItems.speed(11.6))
+        assertEquals("12 词/秒", ChatItems.speed(11.6))
     }
 
     @Test fun shareTextIsUntouchedUnder600AndCutAfter() {
