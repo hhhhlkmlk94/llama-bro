@@ -43,7 +43,6 @@ private val downloading =
 // would be one key twice)
 private val llama = ModelEntry.of(Catalog.suggested[3])
 private val suggested = listOf(llama, ModelsPreviewData.nine)
-private val results = listOf(ModelsPreviewData.coder, ModelsPreviewData.result, ModelsPreviewData.embedder)
 
 private val previewFits =
     mapOf(

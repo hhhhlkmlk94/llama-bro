@@ -56,6 +56,7 @@ internal data class CardChoices(
 internal data class CardTarget(val quant: String, val bytes: Long, val modelBytes: Long = bytes)
 
 /** Derives [CardView] for a local imported model. */
+@Suppress("UnusedPrivateProperty")
 internal class CardViews(private val row: ModelEntry, private val startTier: SizeTier?) {
     private sealed interface Situation {
         data object CantChat : Situation
