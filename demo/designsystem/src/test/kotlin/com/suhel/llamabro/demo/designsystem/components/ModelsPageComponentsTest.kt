@@ -431,7 +431,7 @@ class ModelsPageComponentsTest {
     private fun assertWholeTargetsAndMarksOn(edges: Pair<androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.Dp>) {
         val (left, right) = edges
         val panel = rule.onNodeWithTag("panel").getBoundsInRoot()
-        for (name in listOf("Pause", "Cancel")) {
+        for (name in listOf("暂停", "取消")) {
             // the clickable node, not its glyph: 48 dp, and inside the panel's bounds, which accessibility cuts a
             // target to on the phone (F130; host semantics don't cut, so the containment is what is checked)
             val target = rule.onNodeWithContentDescription(name).getBoundsInRoot()
@@ -445,7 +445,7 @@ class ModelsPageComponentsTest {
                 .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo), useUnmergedTree = true)
                 .getBoundsInRoot()
         assertEquals("the ring's edge on the gutter", left.value, ring.left.value, 0.5f)
-        val glyph = rule.onNodeWithContentDescription("Cancel", useUnmergedTree = true).getBoundsInRoot()
+        val glyph = rule.onNodeWithContentDescription("取消", useUnmergedTree = true).getBoundsInRoot()
         assertEquals("the ✕'s glyph on the gutter", right.value, glyph.right.value, 0.5f)
     }
 
@@ -478,7 +478,7 @@ class ModelsPageComponentsTest {
         downloading = false
         repeat(3) { frame() }
         // the panel is still there as the change lands, leaving, not gone in one frame with an empty band left
-        assertEquals(1, count("Downloading · Q4_K_M"))
+        assertEquals(1, count("正在下载 · Q4_K_M"))
         val heights = mutableListOf<Float>()
         repeat(GROW_FRAMES) {
             frame()
@@ -505,6 +505,6 @@ class ModelsPageComponentsTest {
         const val SCROLL_PX = 300f
         const val MID_OPEN_FRAMES = 5
         val SCREEN_HEIGHT = 891.dp
-        const val DRAG_HANDLE = "Drag handle"
+        const val DRAG_HANDLE = "拖动手柄"
     }
 }
