@@ -175,7 +175,11 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             fake.onImportModel = { throw IOException("disk full") }
             vm.importModel(Uri.parse("content://files/io.gguf"))
             runCurrent()
-            assertTrue(vm.problem.value.orEmpty().contains("disk full"))
+            assertTrue(
+                vm.problem.value
+                    .orEmpty()
+                    .contains("disk full"),
+            )
         }
 
     @Test fun importIgnoresConcurrentRequestWhileImportProgressActive() =

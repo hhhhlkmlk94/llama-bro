@@ -154,7 +154,10 @@ class ModelCardSheetTest {
                 .fetchSemanticsNode()
                 .config[SemanticsProperties.ContentDescription]
                 .single()
-        val fit = onPhone.header.fit!!.label.text()
+        val fit =
+            onPhone.header.fit!!
+                .label
+                .text()
         assertTrue(spoken, "深度思考" in spoken && spoken.endsWith(fit))
     }
 

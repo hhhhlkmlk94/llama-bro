@@ -247,5 +247,4 @@ internal fun EntryRowPreview(
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
-internal fun ModelsScreenLargeTextPreview() =
-    ModelsScreenPreview(ModelsStates().values.first { it.name == "Browse" })
+internal fun ModelsScreenLargeTextPreview() = ModelsScreenPreview(ModelsStates().values.first { it.name == "Browse" })

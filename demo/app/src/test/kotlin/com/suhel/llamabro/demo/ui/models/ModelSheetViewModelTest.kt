@@ -66,7 +66,11 @@ class ModelSheetViewModelTest {
             val view = checkNotNull(viewModel().view.value)
             assertEquals("Qwen3.5 4B", view.header.name)
             assertEquals(listOf(Capability.Thinks), view.header.capabilities)
-            assertTrue(view.state.text.orEmpty().startsWith("已导入本机"))
+            assertTrue(
+                view.state.text
+                    .orEmpty()
+                    .startsWith("已导入本机"),
+            )
             assertEquals(CardFoot.OnPhone(another = false), view.foot)
             assertEquals(
                 LocalFilesView("Qwen3.5-4B-Q4_K_M.gguf", 2_740_937_888L, null, 0L, null),
@@ -102,7 +106,11 @@ class ModelSheetViewModelTest {
             vm.removeMmproj()
             runCurrent()
             assertEquals(listOf(key), models.removedMmproj)
-            assertNull(vm.view.value?.localFiles?.mmprojFileName)
+            assertNull(
+                vm.view.value
+                    ?.localFiles
+                    ?.mmprojFileName,
+            )
         }
 
     @Test fun importMmprojSurfacesLocalAndIoErrors() =
@@ -123,7 +131,11 @@ class ModelSheetViewModelTest {
             models.onImportMmproj = { _, _ -> throw IOException("read error") }
             vm.importMmproj(uri)
             runCurrent()
-            assertTrue(vm.problem.value.orEmpty().contains("read error"))
+            assertTrue(
+                vm.problem.value
+                    .orEmpty()
+                    .contains("read error"),
+            )
         }
 
     @Test fun embedderModelShowsCantChatFootAndLine() =

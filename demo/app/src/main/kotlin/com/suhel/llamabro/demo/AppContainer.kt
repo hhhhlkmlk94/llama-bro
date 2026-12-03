@@ -509,8 +509,7 @@ class AppContainer(
             scope,
         )
 
-    override fun libraryViewModel() =
-        LibraryViewModel(libraryControl, "本地嵌入模型", 0L, scope)
+    override fun libraryViewModel() = LibraryViewModel(libraryControl, "本地嵌入模型", 0L, scope)
 
     override fun switcherViewModel(handle: ChatEngine.ChatHandle) =
         SwitcherViewModel(

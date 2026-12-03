@@ -235,7 +235,7 @@ class LibraryViewModel(
     private fun mismatchLine(mismatch: Mismatch, documents: Int): MismatchLine =
         MismatchLine(
             "当前知识库由 ${mismatch.built} 建立索引，${mismatch.wanted} 无法直接检索。" +
-                "重新建立索引将对全部 ${documents} 篇文档重新向量化，不会删除任何文档。",
+                "重新建立索引将对全部 $documents 篇文档重新向量化，不会删除任何文档。",
             "使用 ${mismatch.wanted} 重建索引",
         )
 

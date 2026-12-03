@@ -56,5 +56,4 @@ private fun PairingCode(code: String) {
 
 internal const val PAIRING_TITLE = "允许电脑配对？"
 
-internal fun pairingText(client: String) =
-    "$client 请求获取此手机的服务密钥。请确认对方页面显示的配对码与此一致后再允许。"
+internal fun pairingText(client: String) = "$client 请求获取此手机的服务密钥。请确认对方页面显示的配对码与此一致后再允许。"

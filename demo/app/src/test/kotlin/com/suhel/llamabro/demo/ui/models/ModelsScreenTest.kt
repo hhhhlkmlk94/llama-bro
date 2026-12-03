@@ -52,11 +52,8 @@ class ModelsScreenTest {
     private val deep =
         ModelEntry.of(LibraryModel(deepKey, "Qwen3.5 4B", 3_400_000_000, null, isDefault = false))
 
-    private fun browse(
-        intro: Boolean = false,
-        onPhone: List<ModelEntry> = emptyList(),
-        storage: StorageInfo? = null,
-    ) = Browse(intro, emptyList(), onPhone, storage)
+    private fun browse(intro: Boolean = false, onPhone: List<ModelEntry> = emptyList(), storage: StorageInfo? = null) =
+        Browse(intro, emptyList(), onPhone, storage)
 
     private val noSearch = SearchView("", emptyList(), emptyList(), HubAnswer.Idle)
     private var page by mutableStateOf(ModelsPage(browse(onPhone = listOf(onPhone, deep)), noSearch, searching = false))
@@ -215,6 +212,11 @@ class ModelsScreenTest {
             .config[SemanticsActions.GetTextLayoutResult]
             .action
             ?.invoke(layouts)
-        assertEquals(LightDemoColors.danger, layouts.single().layoutInput.style.color)
+        assertEquals(
+            LightDemoColors.danger,
+            layouts
+                .single()
+                .layoutInput.style.color,
+        )
     }
 }

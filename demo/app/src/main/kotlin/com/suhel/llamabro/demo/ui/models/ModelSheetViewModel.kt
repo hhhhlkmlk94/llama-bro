@@ -234,7 +234,11 @@ class ModelSheetViewModel(
 
     fun get(): HfModel? = null
 
-    fun onPhone(): HfModel? = local.value?.here?.onPhone?.key ?: row.key
+    fun onPhone(): HfModel? =
+        local.value
+            ?.here
+            ?.onPhone
+            ?.key ?: row.key
 
     /** Imports and attaches a multimodal projector (`mmproj`) GGUF file to this model. */
     fun importMmproj(uri: Uri) {

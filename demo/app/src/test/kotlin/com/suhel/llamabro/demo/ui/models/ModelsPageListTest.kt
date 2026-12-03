@@ -152,7 +152,12 @@ class ModelsPageListTest {
         page = ModelsPage(Browse(false, emptyList(), listOf(embedder), null), SearchView(""), false)
         show()
         val name = rule.onNodeWithText("BGE Small")
-        assertEquals(LightDemoColors.ink, name.layout().layoutInput.style.color)
+        assertEquals(
+            LightDemoColors.ink,
+            name
+                .layout()
+                .layoutInput.style.color,
+        )
         assertEquals(0, rule.onAllNodes(hasContentDescription("文本嵌入")).fetchSemanticsNodes().size)
     }
 

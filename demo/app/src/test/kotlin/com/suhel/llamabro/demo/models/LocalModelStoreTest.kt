@@ -209,10 +209,25 @@ class LocalModelStoreTest {
             out.write(bytes)
         }
 
-        fun intLe(v: Int): ByteArray = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(v).array()
+        fun intLe(v: Int): ByteArray =
+            ByteBuffer
+                .allocate(4)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .putInt(v)
+                .array()
 
-        fun longLe(v: Long): ByteArray = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(v).array()
+        fun longLe(v: Long): ByteArray =
+            ByteBuffer
+                .allocate(8)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .putLong(v)
+                .array()
 
-        fun floatLe(v: Float): ByteArray = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(v).array()
+        fun floatLe(v: Float): ByteArray =
+            ByteBuffer
+                .allocate(4)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .putFloat(v)
+                .array()
     }
 }

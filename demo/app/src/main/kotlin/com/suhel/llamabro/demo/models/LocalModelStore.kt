@@ -35,11 +35,11 @@ class LocalModelStore(
     private val lock = Mutex()
     private val _models = MutableStateFlow<List<LocalModelMeta>>(emptyList())
     private val _embedder = MutableStateFlow<LocalModelMeta?>(null)
-    private val _progress = MutableStateFlow<ImportProgress?>(null)
+    private val progressInput = MutableStateFlow<ImportProgress?>(null)
 
     val models: StateFlow<List<LocalModelMeta>> = _models.asStateFlow()
     val embedder: StateFlow<LocalModelMeta?> = _embedder.asStateFlow()
-    val importProgress: StateFlow<ImportProgress?> = _progress.asStateFlow()
+    val importProgress: StateFlow<ImportProgress?> = progressInput.asStateFlow()
 
     init {
         refreshSync()
@@ -67,7 +67,7 @@ class LocalModelStore(
                     refreshSync()
                     meta
                 } finally {
-                    _progress.value = null
+                    progressInput.value = null
                     tempFile.delete()
                 }
             }
@@ -104,7 +104,7 @@ class LocalModelStore(
                     refreshSync()
                     updated
                 } finally {
-                    _progress.value = null
+                    progressInput.value = null
                     tempFile.delete()
                 }
             }
@@ -206,7 +206,7 @@ class LocalModelStore(
                 throw LocalImportException("「$fileName」不是有效的 GGUF 模型文件。")
             }
             var copied = prefix.size.toLong()
-            _progress.value = ImportProgress(fileName, copied, declaredSize)
+            progressInput.value = ImportProgress(fileName, copied, declaredSize)
             try {
                 target.outputStream().use { out ->
                     out.write(prefix)
@@ -219,7 +219,7 @@ class LocalModelStore(
                         copied += read
                         if (copied - lastReport >= PROGRESS_STEP_BYTES) {
                             lastReport = copied
-                            _progress.value = ImportProgress(fileName, copied, declaredSize)
+                            progressInput.value = ImportProgress(fileName, copied, declaredSize)
                         }
                     }
                 }
@@ -228,7 +228,7 @@ class LocalModelStore(
             } catch (e: IOException) {
                 throw LocalImportException("导入「$fileName」时写入失败：${e.message ?: "请检查剩余空间"}")
             }
-            _progress.value = ImportProgress(fileName, copied, declaredSize ?: copied)
+            progressInput.value = ImportProgress(fileName, copied, declaredSize ?: copied)
             copied
         }
     }
