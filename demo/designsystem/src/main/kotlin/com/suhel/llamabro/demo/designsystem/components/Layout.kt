@@ -439,7 +439,7 @@ fun DemoDrawer(
                         .matchParentSize()
                         .drawBehind { drawRect(colors.scrim, alpha = (state.offset / width).coerceIn(0f, 1f)) }
                         .clickable(interactionSource = null, indication = null) { reportOpen(false) }
-                        .semantics { contentDescription = "Close the menu" },
+                        .semantics { contentDescription = "关闭菜单" },
                 )
             }
         }

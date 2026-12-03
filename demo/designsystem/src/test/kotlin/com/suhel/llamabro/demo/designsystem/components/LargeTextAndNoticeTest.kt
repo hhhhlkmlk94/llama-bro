@@ -262,6 +262,6 @@ class LargeTextAndNoticeTest {
         }
         val text = rule.onNodeWithText(line).getBoundsInRoot()
         assertTrue(rule.onNodeWithText("Smaller size").getBoundsInRoot().top >= text.bottom)
-        assertTrue(rule.onNodeWithContentDescription("Dismiss").getBoundsInRoot().top >= text.bottom)
+        assertTrue(rule.onNodeWithContentDescription("关闭").getBoundsInRoot().top >= text.bottom)
     }
 }

@@ -189,7 +189,7 @@ class DictationComposerTest {
             eventually("the bar closed") { c.shown.value == null }
             settled()
             assertEquals(1, releases.get())
-            assertEquals(listOf("The microphone couldn't be opened."), problems)
+            assertEquals(listOf("无法打开麦克风。"), problems)
             assertTrue(texts.isEmpty())
         }
 
@@ -206,7 +206,7 @@ class DictationComposerTest {
             eventually("the bar closed") { c.shown.value == null }
             settled()
             assertEquals(1, releases.get())
-            assertEquals(listOf("There's no room to listen. Free some space and try again."), problems)
+            assertEquals(listOf("存储空间不足，无法开始语音输入，请清理后重试。"), problems)
             assertTrue(mic.closed)
             assertTrue(texts.isEmpty())
         }
@@ -230,7 +230,7 @@ class DictationComposerTest {
             assertEquals(1, releases.get())
             assertTrue(texts.isEmpty())
             // a failed transcription is not silence: the line says so
-            assertEquals(listOf("That couldn't be written down. Try again."), problems)
+            assertEquals(listOf("语音转文字失败，请重试。"), problems)
         }
 
     @Test

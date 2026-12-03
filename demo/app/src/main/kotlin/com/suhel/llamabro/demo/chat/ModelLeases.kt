@@ -103,7 +103,7 @@ internal class ModelLeases(
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
                 limit.value = Limits.forLoadFailure(name, e)
-                    ?: Limit("$name didn't start. Try again.", LimitAction.Retry, "Retry")
+                    ?: Limit("$name 启动失败，请重试。", LimitAction.Retry, "重试")
                 return null
             }
         var handedOver = false

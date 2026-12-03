@@ -29,23 +29,19 @@ object ServerFormat {
         return listOfNotNull(system, browser).joinToString(" · ").ifEmpty { null }
     }
 
-    /** "1 of 2 busy": the requests being answered of the ones the model takes at once. */
-    fun busy(busy: Int, slots: Int) = "$busy of $slots busy"
+    /** "1 / 2 忙碌": the requests being answered of the ones the model takes at once. */
+    fun busy(busy: Int, slots: Int) = "$busy / $slots 忙碌"
 
-    /**
-     * "12:04:51 · 192.168.1.12 · 1,912 in / 233 out · 14.1 s" under "POST /v1/messages"; a request turned away before
-     * the model is "turned away" under its path.
-     */
     fun logRow(line: LogLine, zone: ZoneId, locale: Locale): LogRow {
         val time = DateTimeFormatter.ofPattern("HH:mm:ss", locale).format(Instant.ofEpochMilli(line.time).atZone(zone))
         val count = NumberFormat.getIntegerInstance(locale)
         val facts =
             if (line.method == null) {
-                listOf("turned away")
+                listOf("已拒绝")
             } else {
                 listOfNotNull(
                     if (line.promptTokens != null && line.predictedTokens != null) {
-                        "${count.format(line.promptTokens)} in / ${count.format(line.predictedTokens)} out"
+                        "输入 ${count.format(line.promptTokens)} / 输出 ${count.format(line.predictedTokens)}"
                     } else {
                         null
                     },
@@ -56,23 +52,15 @@ object ServerFormat {
         return LogRow(title, (listOf(time, line.client) + facts).joinToString(" · "), line.status.toString())
     }
 
-    /**
-     * The speed of the newest request that wrote anything, "18.4 tok/s": its tokens written over its whole time, the
-     * prompt's reading included, as the person on the other end saw it. Null before any.
-     */
     fun speed(log: List<LogLine>, locale: Locale): String? = tokensPerSecond(log, locale)?.let { "$it tok/s" }
 
-    /** [speed]'s number alone, "18.4", for where the unit is written beside it. */
     fun tokensPerSecond(log: List<LogLine>, locale: Locale): String? =
         log.firstNotNullOfOrNull(::tokensPerSecond)?.let { String.format(locale, "%.1f", it) }
 
-    /** "1 of 2": the requests being answered of the ones the model takes at once. */
-    fun slots(busy: Int, slots: Int) = "$busy of $slots"
+    fun slots(busy: Int, slots: Int) = "$busy / $slots"
 
-    /** Android's thermal status in one word, "Light": the docked view's, where the page's [heat] is a sentence. */
     fun temperature(thermal: Thermal): String = TEMPERATURE.getOrElse(thermal.status) { TEMPERATURE.last() }
 
-    /** "POST /v1/messages · 200 · 12:04:51": the newest request, in a line. */
     fun lastRequest(line: LogLine, zone: ZoneId, locale: Locale): String {
         val row = logRow(line, zone, locale)
         return "${row.title} · ${row.status} · ${row.line.substringBefore(" · ")}"
@@ -84,31 +72,26 @@ object ServerFormat {
         return if (tokens > 0 && millis > 0) tokens * MILLIS_PER_SECOND / millis else null
     }
 
-    /**
-     * "Lightly throttled · 62% of the way to heavy throttling": Android's status in words, then its forecast headroom
-     * where the phone gives one (1 is `THERMAL_STATUS_SEVERE`).
-     */
     fun heat(thermal: Thermal): String {
         val status = STATUS.getOrElse(thermal.status) { STATUS.last() }
-        val headroom = thermal.headroom?.let { "${(it * PERCENT).toInt()}% of the way to heavy throttling" }
+        val headroom = thermal.headroom?.let { "距离重度降频已达 ${(it * PERCENT).toInt()}%" }
         return listOfNotNull(status, headroom).joinToString(" · ")
     }
 
-    private fun seconds(millis: Long, locale: Locale) = String.format(locale, "%.1f s", millis / MILLIS_PER_SECOND)
+    private fun seconds(millis: Long, locale: Locale) = String.format(locale, "%.1f 秒", millis / MILLIS_PER_SECOND)
 
-    /** `THERMAL_STATUS_NONE` to `THERMAL_STATUS_SHUTDOWN`, in the order of their values. */
     private val STATUS =
         listOf(
-            "Not throttled",
-            "Lightly throttled",
-            "Moderately throttled",
-            "Heavily throttled",
-            "Critically hot",
-            "Too hot: Android may close apps",
-            "Too hot: the phone may shut down",
+            "未降频",
+            "轻度降频",
+            "中度降频",
+            "重度降频",
+            "严重过热",
+            "温度过高：系统可能会关闭应用",
+            "温度过高：手机可能会自动关机",
         )
 
-    private val TEMPERATURE = listOf("Normal", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown")
+    private val TEMPERATURE = listOf("正常", "微热", "温热", "较热", "过热", "紧急", "关机")
 
     // first match wins: Android's agent says Linux too, and Edge's and Opera's say Chrome
     private val SYSTEMS =

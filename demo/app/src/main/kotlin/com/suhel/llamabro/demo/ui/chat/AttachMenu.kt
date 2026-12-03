@@ -28,11 +28,11 @@ fun ColumnScope.AttachMenuContent(
     onUseLibrary: (Boolean) -> Unit,
     onDone: () -> Unit,
 ) {
-    Section("Add to your message", Modifier.testTag("attach_menu")) {
+    Section("添加到消息", Modifier.testTag("attach_menu")) {
         GroupedList {
             row {
                 ListRow(
-                    title = "Photo",
+                    title = "图片",
                     leading = DemoIcons.Image,
                     onClick = {
                         onDone()
@@ -42,11 +42,11 @@ fun ColumnScope.AttachMenuContent(
             }
             row {
                 SwitchRow(
-                    title = "Use my library",
+                    title = "使用我的知识库",
                     checked = useLibrary,
                     onCheckedChange = onUseLibrary,
                     modifier = Modifier.testTag("use_library"),
-                    subtitle = "Answers from your documents, with their sources",
+                    subtitle = "结合本地文档内容回答，并展示参考来源",
                 )
             }
         }

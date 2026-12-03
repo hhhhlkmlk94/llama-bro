@@ -30,7 +30,7 @@ data class ChatHeader(val name: String, val downloadFraction: Float?, val downlo
 
         private fun label(s: DownloadStatus.Downloading): String {
             val pct = (fraction(s.bytesDone, s.bytesTotal) * 100).roundToInt()
-            val eta = s.etaSeconds?.let { " · about ${if (it < 60) "$it s" else "${(it + 30) / 60} min"}" }.orEmpty()
+            val eta = s.etaSeconds?.let { " · 约 ${if (it < 60) "$it 秒" else "${(it + 30) / 60} 分钟"}" }.orEmpty()
             return "$pct%$eta"
         }
     }

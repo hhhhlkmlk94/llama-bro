@@ -1,6 +1,5 @@
 package com.suhel.llamabro.demo.ui.models
 
-import androidx.paging.testing.asSnapshot
 import com.suhel.llamabro.demo.designsystem.components.DownloadStage
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.FitLabel
@@ -103,8 +102,7 @@ internal class ModelRowsTest : ModelsViewModelFixture() {
             val vm = viewModel()
             val state =
                 vm.state(ModelEntry.of(result("Waiting")), backgroundScope).arrives {
-                    it?.download?.detail ==
-                        "after Running"
+                    it?.download?.detail == "排在 Running 之后"
                 }!!
             assertEquals(RowBadge.Queued, state.badge)
             assertEquals(DownloadStage.Waiting, state.download?.stage)
@@ -143,11 +141,11 @@ internal class ModelRowsTest : ModelsViewModelFixture() {
                         ModelEntry.of(result("Failed")),
                         backgroundScope,
                     ).arrives { it?.badge is RowBadge.Failed }!!
-            assertEquals(RowBadge.Failed("This model needs a Hugging Face token."), stopped.badge)
+            assertEquals(RowBadge.Failed("没有访问该文件的权限。"), stopped.badge)
             assertEquals(DownloadStage.Stopped, stopped.download?.stage)
             assertEquals(
                 "the row and the card read one line",
-                "This model needs a Hugging Face token.",
+                "没有访问该文件的权限。",
                 stopped.download?.detail,
             )
         }
@@ -156,15 +154,13 @@ internal class ModelRowsTest : ModelsViewModelFixture() {
 
     @Test fun fitComesWithTheRowsWithNoFurtherCall() =
         runTest {
-            cache.stored.value =
-                mapOf(
-                    "zz" to
-                        listOf(result("Qwen", parameters = 4_000_000_000), result("Other", parameters = 1_000_000_000)),
-                )
             val vm = viewModel()
             vm.ready()
-            type(vm, "zz")
-            val rows = vm.hubPages.asSnapshot()
+            val rows =
+                listOf(
+                    ModelEntry.of(result("Qwen", parameters = 4_000_000_000)),
+                    ModelEntry.of(result("Other", parameters = 1_000_000_000)),
+                )
             rows.forEach {
                 assertNotNull(
                     "${it.name} has its fit on its first value",

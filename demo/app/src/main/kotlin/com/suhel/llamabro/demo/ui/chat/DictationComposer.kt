@@ -70,8 +70,8 @@ class DictationComposer(
                 d.start { failure ->
                     problem(
                         when (failure) {
-                            RecordingFailure.Microphone -> "The microphone couldn't be opened."
-                            RecordingFailure.Storage -> "There's no room to listen. Free some space and try again."
+                            RecordingFailure.Microphone -> "无法打开麦克风。"
+                            RecordingFailure.Storage -> "存储空间不足，无法开始语音输入，请清理后重试。"
                         },
                     )
                     scope.launch { discard() }
@@ -98,7 +98,7 @@ class DictationComposer(
                 when (result) {
                     is DictationResult.Heard -> if (result.text.isNotBlank()) onText(result.text)
 
-                    DictationResult.TranscriptionFailed -> problem("That couldn't be written down. Try again.")
+                    DictationResult.TranscriptionFailed -> problem("语音转文字失败，请重试。")
 
                     // the microphone or the recording failed: its own line said so already
                     // or it was thrown away, which says nothing

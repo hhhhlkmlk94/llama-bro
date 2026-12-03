@@ -15,17 +15,17 @@ class FormatTest {
     }
 
     @Test fun timeLeftTextFormats() {
-        assertEquals("under a minute left", Format.timeLeftText(20))
-        assertEquals("3 min left", Format.timeLeftText(180))
+        assertEquals("剩余不到 1 分钟", Format.timeLeftText(20))
+        assertEquals("剩余 3 分钟", Format.timeLeftText(180))
     }
 
     @Test fun downloadTimeFormats() {
-        assertEquals("under a minute", Format.downloadTime(100_000_000))
-        assertEquals("under a minute", Format.downloadTime(479_999_999))
-        assertEquals("about 1 min", Format.downloadTime(480_000_000))
-        assertEquals("about 2 min", Format.downloadTime(480_000_001))
-        assertEquals("about 3 min", Format.downloadTime(1_440_000_000))
-        assertEquals("about 6 min", Format.downloadTime(2_740_937_888))
+        assertEquals("不到 1 分钟", Format.downloadTime(100_000_000))
+        assertEquals("不到 1 分钟", Format.downloadTime(479_999_999))
+        assertEquals("约 1 分钟", Format.downloadTime(480_000_000))
+        assertEquals("约 2 分钟", Format.downloadTime(480_000_001))
+        assertEquals("约 3 分钟", Format.downloadTime(1_440_000_000))
+        assertEquals("约 6 分钟", Format.downloadTime(2_740_937_888))
     }
 
     @Test fun sizeInGbHasOneDecimal() {
@@ -36,10 +36,10 @@ class FormatTest {
     }
 
     @Test fun timeLeftReadsInSecondsThenMinutes() {
-        assertEquals("about 1 s", Format.timeLeft(0))
-        assertEquals("about 40 s", Format.timeLeft(40))
-        assertEquals("about 1 min", Format.timeLeft(60))
-        assertEquals("about 3 min", Format.timeLeft(121))
+        assertEquals("约 1 秒", Format.timeLeft(0))
+        assertEquals("约 40 秒", Format.timeLeft(40))
+        assertEquals("约 1 分钟", Format.timeLeft(60))
+        assertEquals("约 3 分钟", Format.timeLeft(121))
     }
 
     @Test fun storageDropsTheDecimalFromTenGigabytes() {
@@ -50,10 +50,10 @@ class FormatTest {
 
     @Test fun arrivedSaysBothNumbersInTheTotalsUnit() {
         // one string, never a flip at 1 GB
-        assertEquals("0.0 of 3.4 GB", Format.arrived(45_000_000, 3_400_000_000))
-        assertEquals("0.9 of 3.4 GB", Format.arrived(900_000_000, 3_400_000_000))
-        assertEquals("1.2 of 3.4 GB", Format.arrived(1_200_000_000, 3_400_000_000))
-        assertEquals("35 of 740 MB", Format.arrived(35_000_000, 740_000_000))
-        assertEquals("310 of 740 MB", Format.arrived(310_000_000, 740_000_000))
+        assertEquals("0.0 / 3.4 GB", Format.arrived(45_000_000, 3_400_000_000))
+        assertEquals("0.9 / 3.4 GB", Format.arrived(900_000_000, 3_400_000_000))
+        assertEquals("1.2 / 3.4 GB", Format.arrived(1_200_000_000, 3_400_000_000))
+        assertEquals("35 / 740 MB", Format.arrived(35_000_000, 740_000_000))
+        assertEquals("310 / 740 MB", Format.arrived(310_000_000, 740_000_000))
     }
 }

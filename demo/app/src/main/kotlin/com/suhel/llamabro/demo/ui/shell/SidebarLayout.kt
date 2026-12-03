@@ -106,14 +106,14 @@ fun DrawerContent(
                 DrawerHead(
                     "Llama Bro",
                     DemoIcons.NewChat,
-                    "New chat",
+                    "新建对话",
                     onNewChat,
                     Modifier.semantics { traversalIndex = -1f },
                 )
                 SearchField(
                     searchText,
                     onSearch,
-                    "Search chats",
+                    "搜索对话",
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = DemoSpacing.gutter)
@@ -123,12 +123,10 @@ fun DrawerContent(
         },
         bottom = {
             DrawerFoot(Modifier.semantics { traversalIndex = -1f }) {
-                // before the library is read the count is unknown: "Models" alone, not a "0" that a frame later
-                // corrects
-                NavRow(DemoIcons.Models, "Models", onModels, note = modelCount?.let { "$it on this phone" })
-                NavRow(DemoIcons.Library, "Library", onLibrary)
-                NavRow(DemoIcons.Serve, "Server", onServer, note = if (serving) "Serving" else null)
-                NavRow(DemoIcons.Settings, "Settings", onSettings)
+                NavRow(DemoIcons.Models, "模型", onModels, note = modelCount?.let { "本机 $it 个" })
+                NavRow(DemoIcons.Library, "知识库", onLibrary)
+                NavRow(DemoIcons.Serve, "局域网服务", onServer, note = if (serving) "服务中" else null)
+                NavRow(DemoIcons.Settings, "设置", onSettings)
             }
         },
         // the drawer's page is drawn on its panel, which the bars blur with it
@@ -147,7 +145,7 @@ fun DrawerContent(
             // a plain line at the top of where the chats would be, never centred in empty space (D117), on the rows'
             // 24 dp text line
             Notice(
-                if (searchText.isBlank()) "No chats yet. Start one." else "No chats match.",
+                if (searchText.isBlank()) "还没有对话，开始聊天吧。" else "没有匹配的对话。",
                 Modifier.padding(bars.topOnly()).padding(start = DemoSpacing.block),
             )
         } else {

@@ -172,7 +172,7 @@ class ShellViewModelTest {
             chatAt("earlier", 20 * day)
             val vm = viewModel()
             val groups = awaitValue({ vm.groups.value }) { it.size == 3 }
-            assertEquals(listOf("Today", "This week", "Earlier"), groups.map { it.group.label })
+            assertEquals(listOf("今天", "本周", "更早"), groups.map { it.group.label })
             assertEquals(listOf("today"), groups[0].chats.map { it.title })
             assertEquals(listOf("earlier"), groups[2].chats.map { it.title })
         }
@@ -193,20 +193,20 @@ class ShellViewModelTest {
         fun summary(last: String, fromUser: Boolean, model: String = swift) =
             ChatSummary(1, "t", now, model, last, fromUser)
         assertEquals(
-            "Qwen3.5 0.8B: Here's a tighter version",
+            "Qwen3.5 0.8B：Here's a tighter version",
             ChatListFormat.preview(summary("Here's a tighter version", false)),
         )
-        assertEquals("You: what about the intro?", ChatListFormat.preview(summary("what about the intro?", true)))
-        assertEquals("You: Image", ChatListFormat.preview(summary("Image", true)))
+        assertEquals("你：what about the intro?", ChatListFormat.preview(summary("what about the intro?", true)))
+        assertEquals("你：图片", ChatListFormat.preview(summary("图片", true)))
         assertEquals("Q", ChatListFormat.avatarLetter(swift))
     }
 
     @Test fun aReplyWithNoTextSaysStoppedOnlyWhenItWasStopped() {
         fun summary(stopped: Boolean, empty: Boolean = false) =
             ChatSummary(1, "t", now, swift, "", false, lastStopped = stopped, isEmpty = empty)
-        assertEquals("Qwen3.5 0.8B: Stopped", ChatListFormat.preview(summary(stopped = true)))
+        assertEquals("Qwen3.5 0.8B：已停止", ChatListFormat.preview(summary(stopped = true)))
         // still streaming or failed with no text: no claim; an empty chat has no preview at all
-        assertEquals("Qwen3.5 0.8B: ", ChatListFormat.preview(summary(stopped = false)))
+        assertEquals("Qwen3.5 0.8B：", ChatListFormat.preview(summary(stopped = false)))
         assertEquals("", ChatListFormat.preview(summary(stopped = false, empty = true)))
     }
 
@@ -215,7 +215,7 @@ class ShellViewModelTest {
         // today: a clock time; this week: a weekday; else: day and month
         assertTrue(ChatListFormat.rowTime(now - 1_000, now, zone, us).contains(":"))
         assertTrue(ChatListFormat.rowTime(now - 3 * day, now, zone, us).matches(Regex("[A-Z][a-z]{2}")))
-        assertTrue(ChatListFormat.rowTime(now - 20 * day, now, zone, us).matches(Regex("\\d{1,2} [A-Z][a-z]{2}")))
+        assertTrue(ChatListFormat.rowTime(now - 20 * day, now, zone, us).matches(Regex("\\d{1,2}月\\d{1,2}日")))
     }
 
     @Test fun renameAndDeleteWork() =

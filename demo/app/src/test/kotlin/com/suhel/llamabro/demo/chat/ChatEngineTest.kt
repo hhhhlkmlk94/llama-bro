@@ -228,7 +228,7 @@ class ChatEngineTest {
             eventually("answered") { rows(chat).let { r -> r.size == 2 && r[1].state == MessageState.Done } }
             chat.switchModel(deep)
             eventually("divider") { rows(chat).any { it.kind == MessageKind.Switch } }
-            assertEquals("Switched to Qwen3.5 4B", rows(chat).first { it.kind == MessageKind.Switch }.text)
+            assertEquals("已切换至 Qwen3.5 4B", rows(chat).first { it.kind == MessageKind.Switch }.text)
             eventually("recorded") {
                 settings.settings.first().lastModel == deep.toString() &&
                     chats.modelKey(chat.chatId.value) == deep.toString()
@@ -344,7 +344,7 @@ class ChatEngineTest {
             ) { rows(chat).any { it.kind == MessageKind.Assistant && it.state == MessageState.Done } }
             // a note, not a wall (F128): the reply came, and the line offers a smaller size
             assertEquals(Limits.memoryWarning("Qwen3.5 0.8B"), chat.limit.value)
-            assertEquals(LimitAction.TrySmallerSize, chat.limit.value!!.action)
+            assertEquals(LimitAction.SwitchModel, chat.limit.value!!.action)
             // the model stays loaded with its note; the next turn doesn't say it again
             fake.reply { content("Again.") }
             chat.send("once more", emptyList())
@@ -370,9 +370,9 @@ class ChatEngineTest {
             val chat = newChat()
             chat.send("hello", emptyList())
             eventually("limit shown") { chat.limit.value != null }
-            assertEquals(LimitAction.TrySmallerSize, chat.limit.value!!.action)
+            assertEquals(LimitAction.SwitchModel, chat.limit.value!!.action)
             assertEquals(LimitAction.Retry, chat.limit.value!!.second)
-            assertEquals("Qwen3.5 0.8B needs more memory than this phone has free right now.", chat.limit.value!!.line)
+            assertEquals("Qwen3.5 0.8B 所需内存超出设备当前可用内存。", chat.limit.value!!.line)
             assertEquals(
                 "the question waits, held, for a retry",
                 listOf(MessageState.Held),
@@ -387,7 +387,7 @@ class ChatEngineTest {
             chat.send("hello", emptyList())
             eventually("limit shown") { chat.limit.value != null }
             assertEquals(LimitAction.Retry, chat.limit.value!!.action)
-            assertEquals("Qwen3.5 0.8B didn't start. Try again.", chat.limit.value!!.line)
+            assertEquals("Qwen3.5 0.8B 启动失败，请重试。", chat.limit.value!!.line)
         }
 
     @Test fun chatWithMissingModelIsReadOnly() =

@@ -82,8 +82,8 @@ fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifie
     Screen(
         topBar = {
             TopBar(
-                title = { TopBarTitle("Docked") },
-                start = { IconAction(DemoIcons.Back, "Back", onClick = onBack) },
+                title = { TopBarTitle("待机状态") },
+                start = { IconAction(DemoIcons.Back, "返回", onClick = onBack) },
             )
         },
         modifier = modifier.testTag("docked_page"),
@@ -96,9 +96,9 @@ fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifie
             with(density) { dockedLayoutFor(size.width.toDp(), size.height.toDp()) } == DockedLayout.Wide
         val numbers =
             listOfNotNull(
-                Triple(docked.speed, "tokens per second", "docked_speed"),
-                Triple(docked.busy, "requests at once", "docked_busy"),
-                docked.temperature?.let { Triple(it, "temperature", "docked_temperature") },
+                Triple(docked.speed, "tokens / 秒", "docked_speed"),
+                Triple(docked.busy, "并发请求", "docked_busy"),
+                docked.temperature?.let { Triple(it, "设备温度", "docked_temperature") },
             )
         // the body scrolls where even the wide layout doesn't fit (a very small window)
         Stack(Gap.Block, Modifier.fillMaxWidth(), Alignment.CenterHorizontally) {
@@ -115,7 +115,7 @@ fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifie
             }
             Stack(Gap.Inline, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    docked.last ?: "No requests yet",
+                    docked.last ?: "暂无请求",
                     color = colors.muted,
                     style = DemoType.bodyMedium,
                     textAlign = TextAlign.Center,

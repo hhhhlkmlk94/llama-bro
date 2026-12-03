@@ -36,17 +36,17 @@ fun ColumnScope.ChatSamplingContent(
     onChange: (Knob, Float) -> Unit,
     onReset: () -> Unit,
 ) {
-    Section("Inference for this chat", Modifier.testTag("chat_sampling")) {
+    Section("当前对话推理参数", Modifier.testTag("chat_sampling")) {
         GroupedList { samplingSliders(layers.resolve(thinks), ::chatNote, onChange) }
     }
-    if (!layers.chat.isEmpty) QuietButton("Use the model's values", onReset)
+    if (!layers.chat.isEmpty) QuietButton("恢复模型默认参数", onReset)
 }
 
 /** In a chat: a value is changed for this chat, set for the model in Settings, or a default. */
 fun chatNote(source: KnobSource): String =
     when (source) {
-        KnobSource.Chat -> "Changed for this chat"
-        KnobSource.Model -> "The model's setting"
-        KnobSource.Card -> "Model default"
-        KnobSource.Server -> "llama.cpp default"
+        KnobSource.Chat -> "仅本次对话修改"
+        KnobSource.Model -> "来自模型设置"
+        KnobSource.Card -> "模型默认值"
+        KnobSource.Server -> "llama.cpp 默认值"
     }

@@ -40,14 +40,14 @@ fun ChatActionsSheets(
 @Composable
 fun ColumnScope.ActionsContent(onRename: () -> Unit, onDelete: () -> Unit) {
     GroupedList {
-        row { ListRow("Rename", leading = DemoIcons.Edit, onClick = onRename) }
-        row { ListRow("Delete", leading = DemoIcons.Close, onClick = onDelete) }
+        row { ListRow("重命名", leading = DemoIcons.Edit, onClick = onRename) }
+        row { ListRow("删除", leading = DemoIcons.Close, onClick = onDelete) }
     }
 }
 
 /** The second sheet: the chat's name in a field, and Save (not for a blank name). */
 @Composable
 fun ColumnScope.RenameContent(title: String, onTitle: (String) -> Unit, onSave: () -> Unit) {
-    TextArea(title, onTitle, "Chat name", Modifier.fillMaxWidth(), minLines = 1)
-    PrimaryButton("Save", onClick = onSave, enabled = title.isNotBlank(), modifier = Modifier.fillMaxWidth())
+    TextArea(title, onTitle, "对话名称", Modifier.fillMaxWidth(), minLines = 1)
+    PrimaryButton("保存", onClick = onSave, enabled = title.isNotBlank(), modifier = Modifier.fillMaxWidth())
 }

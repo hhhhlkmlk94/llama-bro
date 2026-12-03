@@ -235,9 +235,9 @@ internal class TurnListener(
             mic.close()
             limit.value =
                 Limit(
-                    "This phone's microphone records at a rate voice mode can't take.",
+                    "设备麦克风采样率不受语音模式支持。",
                     LimitAction.Retry,
-                    "Got it",
+                    "知道了",
                     dismissible = true,
                 )
             return null

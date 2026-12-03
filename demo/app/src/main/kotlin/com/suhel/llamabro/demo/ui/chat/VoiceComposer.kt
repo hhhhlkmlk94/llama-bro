@@ -48,8 +48,8 @@ class VoiceComposer(
             onFailure = { failure ->
                 problem(
                     when (failure) {
-                        RecordingFailure.Microphone -> "The microphone couldn't be opened."
-                        RecordingFailure.Storage -> "The recording couldn't be saved. Free some space and try again."
+                        RecordingFailure.Microphone -> "无法打开麦克风。"
+                        RecordingFailure.Storage -> "无法保存录音，请清理存储空间后重试。"
                     },
                 )
             },
@@ -90,7 +90,7 @@ class VoiceComposer(
             } catch (ignored: Exception) {
                 // as the typed send: the database refused the message (its chat went meanwhile), so the recording
                 // stays in the bar and the bar says so, rather than the app crashing
-                problem("That message couldn't be sent.")
+                problem("该消息发送失败。")
             } finally {
                 sending.end()
             }

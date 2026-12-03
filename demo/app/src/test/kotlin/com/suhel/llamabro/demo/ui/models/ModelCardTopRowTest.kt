@@ -4,20 +4,16 @@ import androidx.activity.ComponentDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.rememberDemoSheetState
 import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
 import com.suhel.llamabro.demo.designsystem.theme.ThemeMode
-import com.suhel.llamabro.demo.ui.chat.Markdown
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -26,7 +22,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
-/** The card's top row and its links (D156): Back on a stacked card, the model on Hugging Face on every card. */
+/** The card sheet's top row navigation and closing animation guard. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -34,7 +30,7 @@ class ModelCardTopRowTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private val base = CardPreviews.notHere
+    private val base = CardPreviews.states.single { it.first == "On this phone" }.second
 
     private fun show(actions: CardActions, view: CardView = base, opening: String? = null) {
         rule.setContent {
@@ -43,18 +39,15 @@ class ModelCardTopRowTest {
         rule.waitForIdle()
     }
 
-    @Test fun theRootCardHasNoBackAndOpensOnHuggingFace() {
-        var opened = 0
-        show(CardActions(onOpenInBrowser = { opened++ }))
+    @Test fun theRootCardHasNoBack() {
+        show(CardActions())
         rule.onNodeWithTag("card_back").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Open on Hugging Face").performClick()
-        assertEquals(1, opened)
     }
 
     @Test fun aStackedCardsBackGoesBack() {
         var back = 0
         show(CardActions(onBack = { back++ }))
-        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithContentDescription("返回").performClick()
         assertEquals(1, back)
     }
 
@@ -67,7 +60,6 @@ class ModelCardTopRowTest {
             }
         }
         rule.waitForIdle()
-        // the sheet is a window of its own: Back goes to its dispatcher
         rule.runOnUiThread {
             (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed()
         }
@@ -76,31 +68,10 @@ class ModelCardTopRowTest {
         assertEquals(0, dismissed)
     }
 
-    @Test fun aLinkBeingOpenedSaysSo() {
+    @Test fun openingNoticeDisplaysLocalizedText() {
         show(CardActions(), opening = "Qwen/Qwen3.5-4B")
         rule.onNodeWithTag("sheet_opening").assertExists()
-        rule.onNodeWithText("Opening Qwen/Qwen3.5-4B…").assertExists()
-    }
-
-    @Test fun aLinkOnThePageGoesToTheCard() {
-        val links = mutableListOf<String>()
-        val page =
-            PageView.Markdown(
-                Markdown.parsePage("Quantized from [the original](/Qwen/Qwen3.5-4B).", pageRepo = "unsloth/x"),
-            )
-        show(CardActions(onLink = { links += it }), base.copy(page = page))
-        rule.onNodeWithTag("model_page").performScrollTo()
-        // the page's text carries the link; its listener is the card's, not the platform's
-        val text =
-            rule
-                .onNodeWithText("Quantized from the original.", substring = true)
-                .fetchSemanticsNode()
-                .config[SemanticsProperties.Text]
-                .first()
-        val link = text.getLinkAnnotations(0, text.length).single().item as LinkAnnotation.Url
-        assertEquals("https://huggingface.co/Qwen/Qwen3.5-4B", link.url)
-        checkNotNull(link.linkInteractionListener).onClick(link)
-        assertEquals(listOf("https://huggingface.co/Qwen/Qwen3.5-4B"), links)
+        rule.onNodeWithText("正在打开 Qwen/Qwen3.5-4B…").assertExists()
     }
 
     @Test fun aSecondCloseDuringTheSlideDoesNothing() {
@@ -115,7 +86,6 @@ class ModelCardTopRowTest {
             }
         }
         rule.waitForIdle()
-        // a link's card opening, then a second link tapped while the card slides away
         rule.runOnIdle {
             closer.close(base) { ran += "first" }
             closer.close(base) { ran += "second" }

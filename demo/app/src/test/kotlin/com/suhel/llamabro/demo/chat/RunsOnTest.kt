@@ -53,28 +53,28 @@ class RunsOnTest {
 
     @Test fun anNpuThatFailedOnAPhoneWithAGpuLandsOnTheGpu() {
         val r = report(DeviceKind.Gpu, attempt(DeviceKind.Npu, "HTP0", "llama_model_load: unsupported op"))
-        assertEquals(ChipFallback(DeviceKind.Gpu, DeviceKind.Npu, "the NPU couldn't load it"), r.fallbackFrom(npu))
-        assertEquals("Running on the GPU: the NPU couldn't load it.", r.fallbackFrom(npu)!!.line)
+        assertEquals(ChipFallback(DeviceKind.Gpu, DeviceKind.Npu, "NPU 无法加载该模型"), r.fallbackFrom(npu))
+        assertEquals("正在使用 GPU 运行：NPU 无法加载该模型。", r.fallbackFrom(npu)!!.line)
     }
 
     @Test fun onlyAnotherKindsAttemptMeansThePhoneHasNone() {
         val r = report(DeviceKind.Cpu, attempt(DeviceKind.Gpu, "GPUOpenCL", "load failed"))
-        assertEquals("this phone has no NPU", r.fallbackFrom(npu)!!.why)
+        assertEquals("本设备不支持 NPU", r.fallbackFrom(npu)!!.why)
     }
 
     @Test fun aBackendThatDidNotLoadIsNotAvailable() {
         val r = report(DeviceKind.Cpu, attempt(DeviceKind.Npu, null, "hexagon didn't load: dlopen failed"))
-        assertEquals("the NPU isn't available here", r.fallbackFrom(npu)!!.why)
+        assertEquals("当前 NPU 不可用", r.fallbackFrom(npu)!!.why)
     }
 
     @Test fun theModelsOwnAttemptWinsOverTheEncoderLineInEitherOrder() {
         val encoder = attempt(DeviceKind.Npu, "HTP0", "image encoder on HTP0 failed (x); it follows the model instead")
         val model = attempt(DeviceKind.Npu, null, "hexagon has no device")
-        val expected = "the NPU isn't available here"
+        val expected = "当前 NPU 不可用"
         assertEquals(expected, report(DeviceKind.Cpu, encoder, model).fallbackFrom(npu)!!.why)
         assertEquals(expected, report(DeviceKind.Cpu, model, encoder).fallbackFrom(npu)!!.why)
         // the encoder's line alone still says the chip was tried
-        assertEquals("the NPU couldn't load it", report(DeviceKind.Cpu, encoder).fallbackFrom(npu)!!.why)
+        assertEquals("NPU 无法加载该模型", report(DeviceKind.Cpu, encoder).fallbackFrom(npu)!!.why)
     }
 
     @Test fun estimatesUseTheChosenChipWhenThePhoneHasIt() {

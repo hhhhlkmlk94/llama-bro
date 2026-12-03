@@ -47,48 +47,44 @@ object Format {
             sizeInGb(bytes)
         }
 
-    /** "about 3 min", or "under a minute", for a button. */
+    /** "约 3 分钟" or "不到 1 分钟". */
     fun downloadTime(bytes: Long): String {
         val seconds = bytes / ASSUMED_BYTES_PER_SECOND
-        return if (seconds < SECONDS_PER_MINUTE) "under a minute" else "about ${minutes(seconds)} min"
+        return if (seconds < SECONDS_PER_MINUTE) "不到 1 分钟" else "约 ${minutes(seconds)} 分钟"
     }
 
-    /**
-     * How much of a download has arrived, both numbers in the total's unit a total under
-     * a gigabyte reads "35 of 740 MB", any other one decimal of a gigabyte, "0.9 of 3.4 GB". The one progress string:
-     * the ring panel, the row's footer and the cancel dialog all say it.
-     */
+    /** "35 / 740 MB" or "0.9 / 3.4 GB". */
     fun arrived(bytesDone: Long, bytesTotal: Long): String =
         if (bytesTotal < BYTES_PER_GB) {
-            "${(bytesDone / BYTES_PER_MB).toLong()} of ${(bytesTotal / BYTES_PER_MB).toLong()} MB"
+            "${(bytesDone / BYTES_PER_MB).toLong()} / ${(bytesTotal / BYTES_PER_MB).toLong()} MB"
         } else {
-            String.format(Locale.ROOT, "%.1f of %.1f GB", bytesDone / BYTES_PER_GB, bytesTotal / BYTES_PER_GB)
+            String.format(Locale.ROOT, "%.1f / %.1f GB", bytesDone / BYTES_PER_GB, bytesTotal / BYTES_PER_GB)
         }
 
-    /** "under a minute left" or "3 min left": the end of a progress line or of the download notification. */
+    /** "剩余不到 1 分钟" or "剩余 3 分钟". */
     fun timeLeftText(etaSeconds: Long): String =
-        if (etaSeconds < SECONDS_PER_MINUTE) "under a minute left" else "${minutes(etaSeconds.toDouble())} min left"
+        if (etaSeconds < SECONDS_PER_MINUTE) "剩余不到 1 分钟" else "剩余 ${minutes(etaSeconds.toDouble())} 分钟"
 
-    /** "about 40 s" or "about 3 min": the time left on a row. */
+    /** "约 40 秒" or "约 3 分钟". */
     fun timeLeft(etaSeconds: Long): String =
         if (etaSeconds < SECONDS_PER_MINUTE) {
-            "about ${etaSeconds.coerceAtLeast(1)} s"
+            "约 ${etaSeconds.coerceAtLeast(1)} 秒"
         } else {
-            "about ${minutes(etaSeconds.toDouble())} min"
+            "约 ${minutes(etaSeconds.toDouble())} 分钟"
         }
 
-    /** "Used today", "Yesterday", "3 days ago", "2 weeks ago", "5 months ago"; "Not used yet" when never. */
+    /** "今天使用", "昨天使用", "3 天前", "2 周前", "5 个月前"; "尚未使用" when never. */
     fun usedAgo(lastUsed: Long?, now: Long, zone: ZoneId): String {
-        if (lastUsed == null) return "Not used yet"
+        if (lastUsed == null) return "尚未使用"
         val then = Instant.ofEpochMilli(lastUsed).atZone(zone).toLocalDate()
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         val days = ChronoUnit.DAYS.between(then, today).coerceAtLeast(0)
         return when {
-            days == 0L -> "Used today"
-            days == 1L -> "Yesterday"
-            days < DAYS_IN_TWO_WEEKS -> "$days days ago"
-            days < DAYS_IN_TWO_MONTHS -> "${days / DAYS_PER_WEEK} weeks ago"
-            else -> "${days / DAYS_PER_MONTH} months ago"
+            days == 0L -> "今天使用"
+            days == 1L -> "昨天使用"
+            days < DAYS_IN_TWO_WEEKS -> "$days 天前"
+            days < DAYS_IN_TWO_MONTHS -> "${days / DAYS_PER_WEEK} 周前"
+            else -> "${days / DAYS_PER_MONTH} 个月前"
         }
     }
 

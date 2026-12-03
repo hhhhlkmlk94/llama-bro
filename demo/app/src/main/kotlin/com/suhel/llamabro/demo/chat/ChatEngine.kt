@@ -904,7 +904,7 @@ class ChatEngine(
             ) {
                 ticker.cancel()
                 val limit = Limits.forLoadFailure(currentName(), e)
-                finish(replyId, user, draft.failed(limit?.line ?: "That didn't work."))
+                finish(replyId, user, draft.failed(limit?.line ?: "生成失败。"))
                 _limit.value = limit
                 invalidate()
             }
@@ -991,7 +991,7 @@ class ChatEngine(
                 )
             }
 
-        private fun currentName(): String = choice.value.key?.let(Names::of) ?: "This model"
+        private fun currentName(): String = choice.value.key?.let(Names::of) ?: "当前模型"
 
         /** Starts the model's download again after a failure; what had arrived is kept. */
         fun retryDownload() {

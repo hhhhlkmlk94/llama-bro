@@ -104,7 +104,7 @@ fun ModelRow(
         if (onInfo == null) {
             lines()
         } else {
-            InfoOverLines(lines) { IconAction(DemoIcons.Info, "About $name", onInfo, muted = true, small = true) }
+            InfoOverLines(lines) { IconAction(DemoIcons.Info, "关于 $name", onInfo, muted = true, small = true) }
         }
     }
 }

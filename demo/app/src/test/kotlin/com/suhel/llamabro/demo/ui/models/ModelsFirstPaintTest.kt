@@ -4,12 +4,9 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.demo.data.SettingsRepository
-import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.FakeScheduler
-import com.suhel.llamabro.demo.models.FitLabel
-import com.suhel.llamabro.demo.models.Fits
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.SearchModel
 import com.suhel.llamabro.demo.models.TestHub
@@ -24,13 +21,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -40,7 +33,6 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -119,7 +111,6 @@ class ModelsFirstPaintTest {
             it.browse.keepAlive(backgroundScope)
             it.search.keepAlive(backgroundScope)
             it.searching.keepAlive(backgroundScope)
-            it.fetching.keepAlive(backgroundScope)
         }
 
     private fun result(
@@ -179,43 +170,14 @@ class ModelsFirstPaintTest {
                     savedState = SavedStateHandle(),
                 ).also { viewModels += it }
             vm.browse.keepAlive(backgroundScope)
-            // the page was empty ~800 ms while the facts were read; what is on the phone is local
             val first = vm.browse.arrives { it != null && it.onPhone.isNotEmpty() }!!
             assertEquals(listOf("Qwen3.5 0.8B"), first.onPhone.map { it.name })
-            assertTrue("the suggestions, chosen by fit, wait for the facts", first.suggested.isEmpty())
-            assertNull(first.shortOnMemory)
             facts.complete(phone)
-            assertTrue(
-                vm.browse
-                    .arrives { it?.suggested?.isNotEmpty() == true }!!
-                    .suggested
-                    .isNotEmpty(),
-            )
         }
 
-    @Test fun storedDownloadCountsAreInEveryBrowseValueFromTheFirst() =
+    @Test fun aLibraryRowHasItsFitFromItsFileWithoutNetworkRequests() =
         runTest {
-            val first = Catalog.suggested.first { Fits.quick(it, phone).label == FitLabel.RunsGreat }
-            cache.facts.value =
-                mapOf(first.key.repo.lowercase() to result("x", repo = first.key.repo, downloads = 812_000))
-            val vm = viewModel()
-            val seen = mutableListOf<Browse>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                vm.browse.filterNotNull().collect { seen += it }
-            }
-            vm.ready()
-            runCurrent()
-            assertTrue(seen.isNotEmpty())
-            for (browse in seen) {
-                val row = browse.suggested.first { it.repo == first.key.repo }
-                // the counts popped in after the first paint, one row at a time
-                assertEquals(812_000L, row.downloads)
-            }
-        }
-
-    @Test fun aLibraryRowHasItsFitFromItsFileAndItsRepoFactsAreAskedForOnce() =
-        runTest {
-            val foreign = HfModel.parse("someone/Foo-2B-GGUF:Q4_K_M")
+            val foreign = HfModel.parse("local/Foo-2B:LOCAL")
             testHub.install(foreign)
             val vm = viewModel()
             val row =
@@ -223,27 +185,21 @@ class ModelsFirstPaintTest {
                     .arrives { it != null && it.onPhone.isNotEmpty() }!!
                     .onPhone
                     .single()
-            // a library row lacked its fit and maker until its card was opened
             assertNotNull("its fit, from its own file", vm.fit(row, backgroundScope).arrives { it != null })
-            withContext(Dispatchers.Default) {
-                eventually("its repo facts are asked for") { "someone/foo-2b-gguf" in cache.factsAskedOnce }
-            }
+            assertTrue("no HF requests", cache.factsAskedOnce.isEmpty())
         }
 
-    // search finds a catalog model by name whatever its fit; browse suggests only what runs well
-
-    @Test fun searchListsEveryMatchingCatalogModelButBrowseOnlyTheOnesThatRunWell() =
+    @Test fun searchFiltersInstalledLocalModelsRegardlessOfFit() =
         runTest {
+            testHub.install(swift)
+            testHub.install(deep)
             val vm = viewModel(facts = tiny)
-            val browse = vm.ready()
-            assertTrue("nothing runs well on this phone", browse.suggested.isEmpty())
+            vm.ready()
             vm.setFocused(true)
-            vm.setQuery("qwen")
+            vm.setQuery("4B")
             runCurrent()
-            val search = vm.search.arrives { it.query == "qwen" && it.suggested.isNotEmpty() }
-            val names = search.suggested.map { it.name }
-            assertTrue("$names", names.containsAll(listOf("Qwen3.5 0.8B", "Qwen3.5 4B", "Qwen3.5 9B")))
-            assertTrue("$names", names.all { it.contains("qwen", ignoreCase = true) })
-            assertTrue("its own sizes", search.suggested.all { it.size != null })
+            val search = vm.search.arrives { it.query == "4B" && it.onPhone.isNotEmpty() }
+            assertEquals(listOf("Qwen3.5 4B"), search.onPhone.map { it.name })
+            assertTrue(search.onPhone.all { it.size != null })
         }
 }

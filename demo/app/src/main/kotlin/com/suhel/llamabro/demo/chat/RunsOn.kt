@@ -12,7 +12,7 @@ import com.suhel.llamabro.demo.data.ContextChoice
  */
 data class ChipFallback(val runsOn: DeviceKind, val wanted: DeviceKind, val why: String) {
     /** The line under the choice in Settings › Processor. */
-    val line: String get() = "Running on the ${runsOn.label}: $why."
+    val line: String get() = "正在使用 ${runsOn.label} 运行：$why。"
 }
 
 /** A chip as the person reads it: "NPU", "GPU", "CPU". */
@@ -40,9 +40,9 @@ fun LoadReport.fallbackFrom(policy: DevicePolicy): ChipFallback? {
  */
 internal fun fallbackWhy(wanted: DeviceKind, tried: Boolean, deviceName: String?): String =
     when {
-        !tried -> "this phone has no ${wanted.label}"
-        deviceName == null -> "the ${wanted.label} isn't available here"
-        else -> "the ${wanted.label} couldn't load it"
+        !tried -> "本设备不支持 ${wanted.label}"
+        deviceName == null -> "当前 ${wanted.label} 不可用"
+        else -> "${wanted.label} 无法加载该模型"
     }
 
 /** How the SDK starts the line for an image encoder that moved to follow the model (`LlamaBroRuntime`). */
@@ -61,8 +61,8 @@ fun runsOnLine(ready: HostState.Ready?, chosen: ChipChoice, replying: Boolean): 
     // already on the chip chosen (Auto landed there): nothing moves for the person, though the model still reloads
     // under the new choice, since Prefer and Auto fall back in different orders
     if (chosen.kind == report.device) return null
-    val target = chosen.kind?.let { "the ${it.label}" } ?: "the fastest chip"
-    return if (replying) "Moves to $target after this reply." else "Moves to $target with the next message."
+    val target = chosen.kind?.label ?: "最快芯片"
+    return if (replying) "本条回复完成后切换至 $target。" else "发送下一条消息时切换至 $target。"
 }
 
 /**
@@ -72,6 +72,6 @@ fun runsOnLine(ready: HostState.Ready?, chosen: ChipChoice, replying: Boolean): 
  */
 fun contextLine(ready: HostState.Ready?, chosen: ContextChoice, replying: Boolean): String? {
     if (ready == null || ready.config.context == chosen.size) return null
-    val target = chosen.tokens?.let(::kTokens) ?: "the most that fits"
-    return if (replying) "Reloads at $target after this reply." else "Reloads at $target with the next message."
+    val target = chosen.tokens?.let(::kTokens) ?: "最大可用容量"
+    return if (replying) "本条回复完成后以 $target 重新加载。" else "发送下一条消息时以 $target 重新加载。"
 }

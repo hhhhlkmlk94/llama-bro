@@ -7,6 +7,7 @@ import com.suhel.llamabro.demo.models.CatalogEntry
 import com.suhel.llamabro.demo.models.DownloadRecord
 import com.suhel.llamabro.demo.models.Guess
 import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.models.LocalModelMeta
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.SearchModel
 import com.suhel.llamabro.demo.models.isChatModel
@@ -108,9 +109,21 @@ data class ModelEntry(
         }
 
         /** A model on the phone: its own files' size, when it was last used, whether new chats use it. */
-        fun of(model: LibraryModel) =
-            ofKey(model.key, model.name).copy(
+        fun of(model: LibraryModel, local: LocalModelMeta? = null): ModelEntry {
+            val base = ofKey(model.key, model.name)
+            val localCapabilities =
+                local?.let {
+                    buildList {
+                        if (it.thinks) add(Capability.Thinks)
+                        if (it.takesAudio) add(Capability.Talks)
+                        if (it.takesImages) add(Capability.SeesImages)
+                        if (it.isEmbedder) add(Capability.Embeddings)
+                    }
+                }
+            return base.copy(
                 maker = Catalog.byRepo(model.key.repo)?.maker,
+                capabilities = localCapabilities ?: base.capabilities,
+                parameters = local?.parameters ?: base.parameters,
                 // the one size: the file on the phone and its image reader; the model file alone for the fit's speed
                 size = SizeText.Exact(model.totalBytes, model.sizeBytes),
                 key = model.key,
@@ -119,6 +132,7 @@ data class ModelEntry(
                 isDefault = model.isDefault,
                 onPhone = true,
             )
+        }
 
         /**
          * A download: the name, maker and whole size the person chose it with ([record], kept in Room so they show from

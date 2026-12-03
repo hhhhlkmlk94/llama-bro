@@ -24,14 +24,16 @@ class TextImport(private val resolver: ContentResolver) {
     /** @throws ImportRefused for a type it doesn't read, a file over [MAX_BYTES], or one with no text. */
     suspend fun read(uri: Uri): Document =
         withContext(Dispatchers.IO) {
-            val name = displayName(uri) ?: uri.lastPathSegment ?: "The file"
+            val name = displayName(uri) ?: uri.lastPathSegment ?: "未命名文件"
             refuseUnlessText(name, resolver.getType(uri))
             val bytes =
                 resolver.openInputStream(uri)?.use { it.readAtMost(MAX_BYTES + 1) }
-                    ?: throw ImportRefused("$name couldn't be opened.")
-            if (bytes.size > MAX_BYTES) throw ImportRefused("$name is larger than ${MAX_BYTES / BYTES_PER_MIB} MB.")
+                    ?: throw ImportRefused("无法打开「$name」。")
+            if (bytes.size > MAX_BYTES) {
+                throw ImportRefused("「$name」大小超过 ${MAX_BYTES / BYTES_PER_MIB} MB 限制。")
+            }
             val text = bytes.toString(Charsets.UTF_8).removePrefix(BYTE_ORDER_MARK)
-            if (text.isBlank()) throw ImportRefused("$name has no text.")
+            if (text.isBlank()) throw ImportRefused("「$name」没有文本内容。")
             Document(id = idOf(uri), title = name.substringBeforeLast('.').ifBlank { name }, text = text, source = name)
         }
 
@@ -59,7 +61,7 @@ class TextImport(private val resolver: ContentResolver) {
             val extension = name.substringAfterLast('.', "").lowercase()
             when {
                 type == "application/pdf" || extension == "pdf" -> {
-                    throw ImportRefused("$name is a PDF: only text and Markdown files can be added for now.")
+                    throw ImportRefused("「$name」是 PDF 文件：目前仅支持添加纯文本和 Markdown 文件。")
                 }
 
                 type != null && type.startsWith("text/") -> {
@@ -71,7 +73,7 @@ class TextImport(private val resolver: ContentResolver) {
                 }
 
                 else -> {
-                    throw ImportRefused("$name isn't a text or Markdown file.")
+                    throw ImportRefused("「$name」不是纯文本或 Markdown 文件。")
                 }
             }
         }

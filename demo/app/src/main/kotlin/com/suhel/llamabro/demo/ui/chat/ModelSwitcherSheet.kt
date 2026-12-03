@@ -87,12 +87,12 @@ fun ColumnScope.ModelSwitcherContent(
     sampling: SheetSampling? = null,
 ) {
     var pressed by remember { mutableStateOf<HfModel?>(null) }
-    Section("On this phone") {
+    Section("本机模型") {
         pressed?.let { key ->
             // a long-press offers what it does, in words, before it does it
             GroupedList {
                 row {
-                    ListRow("Use for new chats", onClick = {
+                    ListRow("设为新对话默认模型", onClick = {
                         onUseForNewChats(key)
                         pressed = null
                     })
@@ -117,16 +117,15 @@ fun ColumnScope.ModelSwitcherContent(
         }
     }
     sampling?.let {
-        Section("This chat") {
+        Section("当前对话") {
             GroupedList(Modifier.testTag("chat_sampling_row")) {
                 row {
                     ListRow(
-                        "Inference",
+                        "推理参数",
                         subtitle =
                             when (it.changed) {
-                                0 -> "The model's values"
-                                1 -> "1 value changed for this chat"
-                                else -> "${it.changed} values changed for this chat"
+                                0 -> "模型默认参数"
+                                else -> "本对话已修改 ${it.changed} 项"
                             },
                         chevron = true,
                         onClick = it.onOpen,
@@ -135,10 +134,10 @@ fun ColumnScope.ModelSwitcherContent(
             }
         }
     }
-    memory.inMemory?.let { Section("In memory") { InMemoryList(it, memory.replying, memory.onUnload) } }
+    memory.inMemory?.let { Section("内存占用") { InMemoryList(it, memory.replying, memory.onUnload) } }
     GroupedList {
         row {
-            ListRow("Get more models", leading = DemoIcons.Plus, chevron = true, onClick = {
+            ListRow("导入或管理模型", leading = DemoIcons.Plus, chevron = true, onClick = {
                 onGetMore()
                 onDone()
             })
@@ -168,8 +167,8 @@ private fun SwitcherRow(
         size = entry.size?.text(),
         state =
             when {
-                current -> "Current"
-                model.isDefault -> "Default"
+                current -> "当前"
+                model.isDefault -> "默认"
                 else -> null
             },
         capabilities = capabilities(entry),
@@ -191,13 +190,13 @@ fun StopServingDialog(served: String, other: String, onStop: () -> Unit, onCance
     DemoDialog(
         stopServingTitle(served, other),
         STOP_SERVING_TEXT,
-        confirmLabel = "Stop serving",
+        confirmLabel = "停止服务",
         onConfirm = onStop,
         onDismiss = onCancel,
-        dismissLabel = "Cancel",
+        dismissLabel = "取消",
     )
 }
 
-internal fun stopServingTitle(served: String, other: String) = "Stop serving $served to use $other?"
+internal fun stopServingTitle(served: String, other: String) = "停止为 $served 提供服务并切换至 $other？"
 
-internal const val STOP_SERVING_TEXT = "Computers on the Wi-Fi using it lose their connection."
+internal const val STOP_SERVING_TEXT = "正在通过 Wi-Fi 连接它的设备将会断开连接。"

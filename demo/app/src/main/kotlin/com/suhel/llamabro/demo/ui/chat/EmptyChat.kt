@@ -12,7 +12,7 @@ import com.suhel.llamabro.demo.designsystem.components.Stack
 import com.suhel.llamabro.demo.designsystem.components.StarterChips
 
 /** The starter prompts of an empty chat (plain, everyday wording). */
-val StarterPrompts = listOf("Plan my week", "Explain something simply", "Help me write a message")
+val StarterPrompts = listOf("帮我规划这一周", "用通俗的话解释一个概念", "帮我起草一条消息")
 
 /** A chat with no messages: the 72 dp logo (D161), the serif line and three starter chips. */
 @Composable
@@ -20,7 +20,7 @@ fun EmptyChat(onStarter: (String) -> Unit, modifier: Modifier = Modifier) {
     Centered(modifier) {
         Stack(Gap.Item, horizontalAlignment = Alignment.CenterHorizontally) {
             Logo(LogoSize.Empty)
-            EmptyLine("What's on your mind?")
+            EmptyLine("有什么我可以帮你的？")
         }
         StarterChips(StarterPrompts, onStarter)
     }

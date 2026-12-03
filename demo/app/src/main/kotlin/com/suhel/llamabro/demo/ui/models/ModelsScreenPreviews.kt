@@ -1,7 +1,6 @@
 package com.suhel.llamabro.demo.ui.models
 
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -9,12 +8,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
-import com.suhel.llamabro.demo.data.settings.SearchFilters
-import com.suhel.llamabro.demo.data.settings.SearchOrder
-import com.suhel.llamabro.demo.data.settings.SizeFilter
 import com.suhel.llamabro.demo.designsystem.components.DownloadStage
 import com.suhel.llamabro.demo.designsystem.components.DownloadView
-import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.components.gutterPadding
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DownloadRecord
@@ -26,8 +21,8 @@ import com.suhel.llamabro.demo.ui.preview.DemoScreenPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame
 import com.suhel.llamabro.hub.HfModel
 
-// Previews of ModelsScreen.kt, ModelsItems.kt and FilterSheet.kt: each state of the page, its row and the filter sheet,
-// in light and dark, and at twice the font.
+// Previews of ModelsScreen.kt and ModelsItems.kt: each state of the page and its row, in light and dark, and at
+// twice the font.
 
 private val deepKey = HfModel.parse("unsloth/Qwen3.5-4B-GGUF:Q4_K_M")
 private val swiftKey = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M")
@@ -152,38 +147,14 @@ internal class ModelsStates : PreviewParameterProvider<ModelsPreview> {
                 "Search, results",
                 ModelsPage(
                     browse(),
-                    SearchView("qwen", emptyList(), onPhone.takeLast(1), HubAnswer.Rows(results.size)),
+                    SearchView("qwen", emptyList(), onPhone.takeLast(1), HubAnswer.Idle),
                     searching = true,
                     fetching = false,
                 ),
-                hub = results,
-            ),
-            ModelsPreview(
-                "Search, offline",
-                ModelsPage(browse(), SearchView("qwen", emptyList(), suggested, HubAnswer.Offline), true, false),
             ),
             ModelsPreview(
                 "Search, no results",
                 ModelsPage(browse(), SearchView("zzzz", emptyList(), emptyList(), HubAnswer.None), true, false),
-            ),
-            ModelsPreview(
-                "Search, filtered",
-                ModelsPage(
-                    browse(),
-                    SearchView("qwen", emptyList(), onPhone.takeLast(1), HubAnswer.Rows(results.size)),
-                    searching = true,
-                    fetching = false,
-                    filters = SearchFilters(SearchOrder.Newest, SizeFilter.Any, seesImages = true),
-                ),
-                hub = results,
-            ),
-            ModelsPreview(
-                "Search, nothing fits this phone",
-                ModelsPage(browse(), SearchView("qwen", emptyList(), emptyList(), HubAnswer.NothingFits), true, false),
-            ),
-            ModelsPreview(
-                "Search, failed",
-                ModelsPage(browse(), SearchView("phi", emptyList(), emptyList(), HubAnswer.Failed(true)), true, false),
             ),
         )
 }
@@ -199,7 +170,6 @@ internal fun ModelsScreenPreview(
             ModelsActions(),
             onBack = if (p.back) ({}) else null,
             Modifier.height(780.dp),
-            hubRows = rememberHubRows(p.hub),
         ) { e, hub, m ->
             EntryRow(
                 e,
@@ -269,37 +239,6 @@ internal fun EntryRowPreview(
     }
 }
 
-internal class FilterStates : PreviewParameterProvider<Pair<String, SearchFilters>> {
-    override val values =
-        sequenceOf(
-            "The defaults" to SearchFilters(),
-            "Newest, any size, sees images" to SearchFilters(SearchOrder.Newest, SizeFilter.Any, seesImages = true),
-            "A custom range" to SearchFilters(size = SizeFilter.Range(1_000_000_000, 4_000_000_000)),
-        )
-}
-
-@Composable
-private fun FilterSheetInFrame(filters: SearchFilters) {
-    PreviewFrame {
-        Column(Modifier.gutterPadding()) {
-            SheetFrame { FilterSheetContent(filters, onFilters = {}, onDone = {}) }
-        }
-    }
-}
-
-@DemoPreviews
-@Composable
-internal fun FilterSheetPreview(
-    @PreviewParameter(FilterStates::class) p: Pair<String, SearchFilters>,
-) = FilterSheetInFrame(p.second)
-
-@Preview(name = "Light, 2x", widthDp = 360, fontScale = 2f)
-@Preview(name = "Dark, 2x", widthDp = 360, fontScale = 2f, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-internal fun FilterSheetLargeTextPreview(
-    @PreviewParameter(FilterStates::class) p: Pair<String, SearchFilters>,
-) = FilterSheetInFrame(p.second)
-
 @Preview(name = "Light, 2x", device = "spec:width=360dp,height=780dp,dpi=420", fontScale = 2f)
 @Preview(
     name = "Dark, 2x",
@@ -309,4 +248,4 @@ internal fun FilterSheetLargeTextPreview(
 )
 @Composable
 internal fun ModelsScreenLargeTextPreview() =
-    ModelsScreenPreview(ModelsStates().values.first { it.name == "Search, filtered" })
+    ModelsScreenPreview(ModelsStates().values.first { it.name == "Browse" })

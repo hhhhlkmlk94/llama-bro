@@ -78,11 +78,11 @@ class DrawerActionsTest {
 
     @Test fun theDrawersActionsAreOnScreenAroundItsChats() {
         drawer(listOf(ChatSummary(1, "Portfolio bio", now, "a/b:Q4_K_M", "hello", true)), 0)
-        for (action in listOf("New chat", "Models, 0 on this phone", "Library", "Server", "Settings")) {
+        for (action in listOf("新建对话", "模型，本机 0 个", "知识库", "局域网服务", "设置")) {
             rule.onNode(inDrawer(action)).assertIsDisplayed()
         }
         rule.onNodeWithText("Llama Bro").assertIsDisplayed()
-        rule.onNodeWithText("Today").assertIsDisplayed()
+        rule.onNodeWithText("今天").assertIsDisplayed()
         rule.onNodeWithText("Portfolio bio").assertIsDisplayed()
         // the row's time, as the chat list's rows give it
         rule.onNodeWithText(ChatListFormat.rowTime(now, now, ZoneOffset.UTC)).assertIsDisplayed()
@@ -92,23 +92,23 @@ class DrawerActionsTest {
         var opened = 0
         drawer(emptyList(), 3, onModels = { opened++ })
         // one node, read once: the visible "Models" and "3 on this phone" are not separate stops
-        rule.onNode(inDrawer("Models, 3 on this phone")).assertIsDisplayed().performClick()
-        rule.onAllNodes(hasText("Models")).assertCountEquals(0)
+        rule.onNode(inDrawer("模型，本机 3 个")).assertIsDisplayed().performClick()
+        rule.onAllNodes(hasText("模型")).assertCountEquals(0)
         assertEquals(1, opened)
     }
 
     @Test fun beforeTheLibraryIsReadModelsSaysNoCount() {
         drawer(emptyList(), null)
-        rule.onNode(inDrawer("Models")).assertIsDisplayed()
-        rule.onAllNodes(hasContentDescription("on this phone", substring = true)).assertCountEquals(0)
-        rule.onNodeWithText("No chats yet. Start one.").assertIsDisplayed()
+        rule.onNode(inDrawer("模型")).assertIsDisplayed()
+        rule.onAllNodes(hasContentDescription("本机", substring = true)).assertCountEquals(0)
+        rule.onNodeWithText("还没有对话，开始聊天吧。").assertIsDisplayed()
     }
 
     @Test fun theSearchFiltersAndSaysWhenNothingMatches() {
         val typed = mutableListOf<String>()
         drawer(emptyList(), 3, search = "zzzz", onSearch = { typed += it })
-        rule.onNodeWithText("No chats match.").assertIsDisplayed()
-        rule.onAllNodes(hasText("No chats yet. Start one.")).assertCountEquals(0)
+        rule.onNodeWithText("没有匹配的对话。").assertIsDisplayed()
+        rule.onAllNodes(hasText("还没有对话，开始聊天吧。")).assertCountEquals(0)
         rule.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("drawer"))).performTextReplacement("plan")
         assertEquals(listOf("plan"), typed)
     }
@@ -116,7 +116,7 @@ class DrawerActionsTest {
     @Test fun libraryOpensTheLibrary() {
         var opened = 0
         drawer(emptyList(), 3, onLibrary = { opened++ })
-        rule.onNode(inDrawer("Library")).assertIsDisplayed().performClick()
+        rule.onNode(inDrawer("知识库")).assertIsDisplayed().performClick()
         assertEquals(1, opened)
     }
 

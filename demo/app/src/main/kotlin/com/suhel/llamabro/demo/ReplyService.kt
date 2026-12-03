@@ -115,10 +115,10 @@ class ReplyService : Service() {
             return NotificationCompat
                 .Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_notify_chat)
-                .setContentTitle("Writing a reply…")
-                .setContentText("It stops if it runs for more than a few minutes in the background")
+                .setContentTitle("正在生成回复…")
+                .setContentText("若长时间在后台运行，系统可能会暂停生成")
                 .setContentIntent(open)
-                .addAction(0, "Stop", stop)
+                .addAction(0, "停止", stop)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .build()

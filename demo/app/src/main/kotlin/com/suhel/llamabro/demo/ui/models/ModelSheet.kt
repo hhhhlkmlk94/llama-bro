@@ -1,6 +1,8 @@
 package com.suhel.llamabro.demo.ui.models
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -17,14 +19,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.suhel.llamabro.demo.designsystem.components.DemoDialog
@@ -35,53 +33,38 @@ import com.suhel.llamabro.demo.designsystem.components.DownloadPanel
 import com.suhel.llamabro.demo.designsystem.components.DownloadStage
 import com.suhel.llamabro.demo.designsystem.components.DownloadView
 import com.suhel.llamabro.demo.designsystem.components.FadeThrough
-import com.suhel.llamabro.demo.designsystem.components.FitSymbol
 import com.suhel.llamabro.demo.designsystem.components.Gap
+import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.Inline
 import com.suhel.llamabro.demo.designsystem.components.ListRow
-import com.suhel.llamabro.demo.designsystem.components.MarkdownText
+import com.suhel.llamabro.demo.designsystem.components.LoadingSlot
 import com.suhel.llamabro.demo.designsystem.components.ModelFactsLine
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.OnGutter
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
-import com.suhel.llamabro.demo.designsystem.components.QuantHeader
-import com.suhel.llamabro.demo.designsystem.components.QuantRow
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
-import com.suhel.llamabro.demo.designsystem.components.RadioMark
 import com.suhel.llamabro.demo.designsystem.components.ReserveTallest
-import com.suhel.llamabro.demo.designsystem.components.RowCard
-import com.suhel.llamabro.demo.designsystem.components.SegmentedSwitch
-import com.suhel.llamabro.demo.designsystem.components.SheetReveal
+import com.suhel.llamabro.demo.designsystem.components.Section
 import com.suhel.llamabro.demo.designsystem.components.Stack
+import com.suhel.llamabro.demo.designsystem.components.ThinBar
 import com.suhel.llamabro.demo.designsystem.components.Unfold
 import com.suhel.llamabro.demo.designsystem.components.isLargeText
 import com.suhel.llamabro.demo.designsystem.components.rememberDemoSheetState
-import com.suhel.llamabro.demo.designsystem.components.rememberSheetReveal
-import com.suhel.llamabro.demo.designsystem.theme.DemoMotion
 import com.suhel.llamabro.demo.designsystem.theme.DemoSize
 import com.suhel.llamabro.demo.designsystem.theme.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.theme.DemoType
 import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.animationsDisabled
 import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Format
-import com.suhel.llamabro.demo.models.LinkTarget
+import com.suhel.llamabro.demo.models.ImportProgress
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/**
- * One card of a [ModelCardStack]: the stateful end. Its view model lives in the store of its [place] in the stack,
- * cleared when the card is popped or the sheet closes, which stops its work, and kept across a rotation. Every action
- * that closes the card slides it down first (models audit S9): Get asks about notifications, starts the download and
- * closes; "Start a chat" opens a new chat on the model and closes; a null [onChatWith] (a card opened from a chat, on
- * the model it runs) offers none. Back, and a link on the page to another model, slide it down too before the next
- * card rises (D156); any other link, and the top row's "Open on Hugging Face", open the browser. [onExactFit] hears the
- * Recommended file's measured fit once.
- */
+/** Local model card sheet route: shows local files, allows importing/removing `mmproj`, and starting a chat. */
 @Composable
 internal fun ModelSheetRoute(
     screens: Screens,
@@ -105,42 +88,21 @@ internal fun ModelSheetRoute(
     val scope = rememberCoroutineScope()
     val closer = remember(sheet, scope) { CardCloser(sheet, scope) }
     val close = { then: () -> Unit -> closer.close(view, then = then) }
-    // a close that moves to another card: the card stops taking links until it is shown again (only the latest tap
-    // acts, and nothing stays queued for when Back returns here)
     val leave = { then: () -> Unit ->
         viewModel.leave()
         closer.close(view, onCaught = viewModel::stay, then = then)
     }
-    // shown (again, after Back from a card over it): its links work
+    val mmprojPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let(viewModel::importMmproj)
+        }
     LaunchedEffect(viewModel) { viewModel.stay() }
-    val get =
-        rememberAskNotificationsThen(viewModel.asksForNotifications) {
-            viewModel.get()?.let(onStarted)
-            close(onDismiss)
-        }
-    val uri = LocalUriHandler.current
-    val related by rememberUpdatedState(place.onRelated)
-    LaunchedEffect(viewModel) {
-        viewModel.opened.collect { target ->
-            when (target) {
-                // a link to this very card arrives as the browser (ModelSheetViewModel.openLink)
-                is LinkTarget.Card -> {
-                    val entry = ModelEntry.of(target.model)
-                    leave { related(entry) }
-                }
-
-                is LinkTarget.Browser -> {
-                    openOutside(uri, target.url)
-                }
-            }
-        }
-    }
     val actions =
-        remember(viewModel, get, onChatWith, onDismiss, place, uri) {
+        remember(viewModel, onChatWith, onDismiss, place, onStarted, mmprojPicker) {
             CardActions(
                 onMode = viewModel::setMode,
                 onSelect = viewModel::select,
-                onGet = get,
+                onGet = { viewModel.get()?.let(onStarted) },
                 onRetry = viewModel::retry,
                 onToggle = viewModel::toggle,
                 onCancel = { viewModel.cancel() },
@@ -158,11 +120,11 @@ internal fun ModelSheetRoute(
                     }
                 },
                 onBack = place.onBack?.let { back -> { leave(back) } },
-                onOpenInBrowser = { openOutside(uri, "$HUB_ORIGIN/${row.repo}") },
                 onLink = viewModel::openLink,
+                onImportMmproj = { mmprojPicker.launch(arrayOf("*/*")) },
+                onRemoveMmproj = viewModel::removeMmproj,
             )
         }
-    // the sheet opens once every local read has answered, so its first frame is final (D118)
     closer.shown(view)?.let {
         ModelCardSheet(
             it,
@@ -177,31 +139,14 @@ internal fun ModelSheetRoute(
     }
 }
 
-/** Opens [url] outside the app; a phone with nothing to open it leaves the tap without effect. */
-private fun openOutside(uri: UriHandler, url: String) {
-    try {
-        uri.openUri(url)
-    } catch (_: IllegalArgumentException) {
-        Unit // no browser: the card stays as it was
-    }
-}
-
-/**
- * Closes the card: while the sheet slides away it keeps the card it had, its Get foot and all (Get starts the download
- * at once, and the foot turning into the ring panel mid-slide read as the foot vanishing first). A drag that catches
- * the sheet on its way down keeps it open, and the card follows its view again.
- */
 @Stable
 internal class CardCloser(private val sheet: DemoSheetState, private val scope: CoroutineScope) {
     private var frozen by mutableStateOf<CardView?>(null)
 
-    /** The card to draw: the one it had while it closes, else [live]. */
     fun shown(live: CardView?): CardView? = frozen ?: live
 
-    // a close under way: a second (a tap during the slide) is ignored, so its action never runs after the first's
     private var closing = false
 
-    /** Slides the sheet down, then [then]; [onCaught] if a drag catches it and it stays up. */
     fun close(now: CardView?, onCaught: () -> Unit = {}, then: () -> Unit) {
         if (closing) return
         closing = true
@@ -211,7 +156,6 @@ internal class CardCloser(private val sheet: DemoSheetState, private val scope: 
                 sheet.hideThenDismiss(then)
             } finally {
                 closing = false
-                // the hide was caught (or cancelled) and the sheet is still up: it is live again
                 if (sheet.isVisible) {
                     frozen = null
                     onCaught()
@@ -236,20 +180,13 @@ class CardActions(
     val onDoneChoosing: () -> Unit = {},
     val onDismissProblem: () -> Unit = {},
     val onStartChat: () -> Unit = {},
-    /** Back to the card under this one; null on the root card, which has no Back. */
     val onBack: (() -> Unit)? = null,
     val onOpenInBrowser: () -> Unit = {},
-    /** A link on the page was tapped. */
     val onLink: (String) -> Unit = {},
+    val onImportMmproj: () -> Unit = {},
+    val onRemoveMmproj: () -> Unit = {},
 )
 
-/**
- * The card, stateless (docs/design/models-page.md §4): the expandable sheet with the [view]'s parts in its one scroll
- * and its foot pinned under it, 64 dp in every state. [problem] (a cancel that couldn't stop the work) sits under the
- * state line, and [opening] (the repo a tapped link names, while it is looked up) where it would; [asking] is the
- * question a Cancel past 300 MB asks, in a dialog whose confirm is in danger. On a card with [CardActions.onBack],
- * the system's Back goes back a card before it closes the sheet.
- */
 @Composable
 fun ModelCardSheet(
     view: CardView,
@@ -267,30 +204,23 @@ fun ModelCardSheet(
         state = state,
         pinned = { CardFootView(view.foot, actions, chatWith) },
     ) {
-        // registered inside the sheet, after its own, so it is asked first
         val back = actions.onBack
         BackHandler(enabled = back != null) { back?.invoke() }
         CardBody(view, actions, problem, opening)
     }
     if (asking != null) {
         DemoDialog(
-            title = "Cancel the download?",
+            title = "取消下载？",
             text = asking,
-            confirmLabel = "Cancel download",
+            confirmLabel = "取消下载",
             onConfirm = actions.onConfirmCancel,
             onDismiss = actions.onKeep,
-            dismissLabel = "Keep",
+            dismissLabel = "保留",
             danger = true,
         )
     }
 }
 
-/**
- * The card's scrolling parts, top to bottom, each in the same place in every state (D123: the name, one quiet line, a
- * clear gap, where the model stands, then the page, muted, after a larger gap). The state line is one muted line; it
- * folds away while a download runs and its words fade through as the state changes. Parts that come and go
- * (the line, the choice) unfold and fold, fading, never in one frame.
- */
 @Composable
 fun ColumnScope.CardBody(view: CardView, actions: CardActions, problem: String? = null, opening: String? = null) {
     HeaderPart(view.header, actions)
@@ -308,75 +238,119 @@ fun ColumnScope.CardBody(view: CardView, actions: CardActions, problem: String? 
         Notice(
             problem,
             Modifier.testTag("sheet_problem"),
-            action = "OK",
+            action = "确定",
             onAction = actions.onDismissProblem,
             inset = false,
             failure = true,
         )
     }
     if (opening != null) {
-        Notice("Opening $opening…", Modifier.testTag("sheet_opening"), inset = false)
+        Notice("正在打开 $opening…", Modifier.testTag("sheet_opening"), inset = false)
     }
-    ShownChoice(view.choice, actions)
-    PagePart(view.page, view.header.repo, actions.onLink)
+    view.localFiles?.let { files -> LocalFilesPart(files, actions) }
 }
 
-/**
- * The foot pinned under the scroll: Get, the ring panel, "Start a chat" with "Another size", or why there is
- * nothing to get. Each is one button tall, so the foot is 64 dp in every state and nothing above it moves as a download
- * starts or lands (models audit S18, S29). At large font the two buttons stack and the foot grows rather than clips.
- */
+@Composable
+private fun LocalFilesPart(files: LocalFilesView, actions: CardActions) {
+    Stack(Gap.Block, Modifier.fillMaxWidth().padding(top = DemoSpacing.item).testTag("local_files")) {
+        Section("本地文件") {
+            GroupedList {
+                row {
+                    ListRow(
+                        "主模型文件",
+                        subtitle = files.modelFileName,
+                        trailing = Format.sizeInGb(files.modelBytes),
+                    )
+                }
+                row {
+                    val hasMmproj = files.mmprojFileName != null
+                    val subtitle =
+                        if (hasMmproj) {
+                            "${files.mmprojFileName} · ${Format.sizeInGb(files.mmprojBytes)}"
+                        } else {
+                            "未导入 · 如需视觉或语音理解可导入对应 mmproj.gguf"
+                        }
+                    ListRow(
+                        "多模态投影文件 (mmproj)",
+                        subtitle = subtitle,
+                        onClick = if (files.mmprojProgress == null) actions.onImportMmproj else null,
+                        control = {
+                            if (files.mmprojProgress == null) {
+                                Inline(Gap.Inline) {
+                                    if (hasMmproj) {
+                                        QuietButton("移除", actions.onRemoveMmproj, destructive = true)
+                                    } else {
+                                        QuietButton("导入", actions.onImportMmproj)
+                                    }
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        files.mmprojProgress?.let { progress -> MmprojProgressBanner(progress) }
+    }
+}
+
+@Composable
+private fun MmprojProgressBanner(progress: ImportProgress) {
+    val colors = LocalDemoColors.current
+    val label =
+        if (progress.totalBytes != null) {
+            "正在导入投影文件 ${progress.fileName} (${Format.arrived(progress.bytesCopied, progress.totalBytes)})"
+        } else {
+            "正在导入投影文件 ${progress.fileName}…"
+        }
+    Stack(Gap.Inline, Modifier.fillMaxWidth().testTag("mmproj_progress")) {
+        Text(label, color = colors.ink, style = DemoType.bodyMedium)
+        val fraction = progress.fraction
+        if (fraction != null) {
+            ThinBar(fraction, Modifier.fillMaxWidth())
+        } else {
+            LoadingSlot(active = true)
+        }
+    }
+}
+
 @Composable
 fun ColumnScope.CardFootView(foot: CardFoot, actions: CardActions, chatWith: Boolean = true) {
-    // a foot that changes kind (Get to the ring panel, the ring panel to "Start a chat") fades through; the ring's
-    // own ticks within a kind just update
     val through = @Composable {
         FadeThrough(foot, Modifier.fillMaxWidth(), contentKey = { it::class }) { shown ->
             FootOf(shown, actions, chatWith)
         }
     }
     if (isLargeText()) {
-        // at large font the foot is the tallest of its kinds in every state (models-page design §4.5): Get with its
-        // time on a second line, the ring panel's lines at two lines each, and the two stacked buttons are measured
-        // beside it, so a download starting or landing moves nothing
         ReserveTallest(largeFootKinds(foot, chatWith), Modifier.fillMaxWidth()) { through() }
     } else {
         through()
     }
 }
 
-/** The foot's kinds as large font draws them, to be measured beside the one shown; the shown one's own words win. */
 private fun largeFootKinds(foot: CardFoot, chatWith: Boolean): List<@Composable () -> Unit> {
     val none = CardActions()
-    val get = foot as? CardFoot.Get ?: CardFoot.Get(RESERVE_GET, enabled = true, time = RESERVE_TIME)
     val panel = (foot as? CardFoot.Download)?.view ?: RESERVE_PANEL
     return listOf(
-        { FootOf(get, none, chatWith) },
+        { FootOf(CardFoot.OnPhone(another = false), none, chatWith) },
         { FootOf(CardFoot.Download(panel), none, chatWith) },
-        { FootOf(CardFoot.OnPhone(another = true), none, chatWith) },
+        { FootOf(CardFoot.CantChat, none, chatWith) },
     )
 }
 
-private const val RESERVE_GET = "Get Q4_K_M · 3.4 GB"
-private const val RESERVE_TIME = "about 8 min"
 private val RESERVE_PANEL =
-    DownloadView(DownloadStage.Downloading, "Q4_K_M", 0f, "0.9 of 3.4 GB · 4 min left")
+    DownloadView(DownloadStage.Downloading, "Q4_K_M", 0f, "0.9 / 3.4 GB · 剩余 4 分钟")
 
 @Composable
 private fun FootOf(foot: CardFoot, actions: CardActions, chatWith: Boolean) {
     when (foot) {
-        // the foot bleeds past the gutter for the ring panel's targets (F130); everything else sits on the gutter
         is CardFoot.Get -> {
-            // at large font the time is a line of its own, so the file and its size are never what is cut
-            val large = isLargeText()
-            val text = if (large && foot.time != null) "${foot.lead}\n${foot.time}" else foot.label
             OnGutter {
                 PrimaryButton(
-                    text,
+                    foot.label,
                     actions.onGet,
                     Modifier.fillMaxWidth().testTag("get_button"),
                     enabled = foot.enabled,
-                    maxLines = if (large) Int.MAX_VALUE else 1,
+                    maxLines = 1,
                     subtle = true,
                 )
             }
@@ -387,54 +361,30 @@ private fun FootOf(foot: CardFoot, actions: CardActions, chatWith: Boolean) {
         }
 
         is CardFoot.OnPhone -> {
-            OnGutter { Column { OnPhoneActions(chatWith, foot.another, actions) } }
+            OnGutter { Column { OnPhoneActions(chatWith, actions) } }
         }
 
-        // the state line already says the model can't chat; the foot says nothing more, holding its height
         CardFoot.CantChat -> {
-            OnGutter { FootLine("", Modifier.testTag("cant_chat")) }
+            OnGutter { FootLine("该模型不支持对话（仅用于嵌入）", Modifier.testTag("cant_chat")) }
         }
     }
 }
 
 @Composable
-private fun OnPhoneActions(chatWith: Boolean, another: Boolean, actions: CardActions) {
-    val chat: @Composable (Modifier) -> Unit = { m ->
-        PrimaryButton("Start a chat", actions.onStartChat, m.testTag("chat_with"), maxLines = 1, subtle = true)
-    }
-    val more: @Composable (Modifier) -> Unit = { m ->
-        QuietButton(ANOTHER_SIZE, actions.onAnotherSize, m.testTag("another_size"), bordered = true, subtle = true)
-    }
-    when {
-        chatWith && another && isLargeText() -> {
-            Stack(Gap.Block) {
-                chat(Modifier.fillMaxWidth())
-                more(Modifier.fillMaxWidth())
-            }
-        }
-
-        chatWith && another -> {
-            Inline(Gap.Block) {
-                chat(Modifier.weight(1f))
-                more(Modifier.weight(1f))
-            }
-        }
-
-        chatWith -> {
-            chat(Modifier.fillMaxWidth())
-        }
-
-        another -> {
-            more(Modifier.fillMaxWidth())
-        }
-
-        else -> {
-            FootLine("Every size of this model is on this phone.")
-        }
+private fun OnPhoneActions(chatWith: Boolean, actions: CardActions) {
+    if (chatWith) {
+        PrimaryButton(
+            "开始对话",
+            actions.onStartChat,
+            Modifier.fillMaxWidth().testTag("chat_with"),
+            maxLines = 1,
+            subtle = true,
+        )
+    } else {
+        FootLine("当前对话已可使用此模型")
     }
 }
 
-/** A muted line in place of the foot's button, a button's height. */
 @Composable
 private fun FootLine(text: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().heightIn(min = DemoSize.button), verticalAlignment = Alignment.CenterVertically) {
@@ -442,11 +392,6 @@ private fun FootLine(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * The card's top row (D156), then the name in the serif, Regular, and one quiet line under it (D123): the maker, what
- * the model can do as icons with no words (a screen reader hears them), and the fit symbol in its colour. The line is
- * held from the first frame, so a maker or a fit arriving moves nothing. The repo is the page's source, at its end.
- */
 @Composable
 private fun HeaderPart(header: CardHeader, actions: CardActions) {
     val colors = LocalDemoColors.current
@@ -456,18 +401,7 @@ private fun HeaderPart(header: CardHeader, actions: CardActions) {
         ModelFactsLine(
             header.maker,
             header.capabilities.map { it.icon() to it.words() },
-            Modifier
-                .heightIn(min = DemoSize.fitSymbol)
-                .testTag("card_facts")
-                .then(
-                    if (header.maker == null &&
-                        header.makerReserved
-                    ) {
-                        Modifier.testTag("maker_reserved")
-                    } else {
-                        Modifier
-                    },
-                ),
+            Modifier.heightIn(min = DemoSize.fitSymbol).testTag("card_facts"),
             fit = header.fit?.label?.level(),
             fitDescription =
                 header.fit
@@ -478,262 +412,11 @@ private fun HeaderPart(header: CardHeader, actions: CardActions) {
     }
 }
 
-/**
- * Back, on a card a link opened over another, and at the end the card's model on Hugging Face, in every card: small
- * icons, so the row stays quieter than the name under it.
- */
 @Composable
 private fun CardTopRow(actions: CardActions) {
+    if (actions.onBack == null) return
     Row(Modifier.fillMaxWidth().testTag("card_top_row"), verticalAlignment = Alignment.CenterVertically) {
-        actions.onBack?.let { back ->
-            IconAction(DemoIcons.Back, "Back", back, Modifier.testTag("card_back"), small = true)
-        }
+        IconAction(DemoIcons.Back, "返回", actions.onBack, Modifier.testTag("card_back"), small = true)
         Spacer(Modifier.weight(1f))
-        IconAction(
-            DemoIcons.OpenExternal,
-            "Open on Hugging Face",
-            actions.onOpenInBrowser,
-            Modifier.testTag("card_open_hub"),
-            small = true,
-        )
     }
 }
-
-/**
- * The size choice where the card has one. One that arrives after the card opened ("Another size" on a card for a
- * model on the phone) is the person's own doing: it unfolds and the size Get would fetch is revealed in one motion:
- * the sheet grows with its scroll held when that size isn't in view, and only then, if it still
- * isn't, the least scroll brings it there; in Basic and in Advanced.
- */
-@Composable
-private fun ShownChoice(choice: ChoiceView?, actions: CardActions) {
-    val atOpen = remember { choice != null }
-    val still = animationsDisabled()
-    Unfold(choice) { shown ->
-        val reveal = rememberSheetReveal()
-        if (!atOpen) {
-            LaunchedEffect(reveal) {
-                reveal.reveal(if (still) 0L else (DemoMotion.TEXT_OUT_MILLIS + DemoMotion.STANDARD_MILLIS).toLong())
-            }
-        }
-        ChoicePart(shown, actions, reveal)
-    }
-}
-
-/** The size choice: Basic's three sizes or every quant, or in their place why there are none. */
-@Composable
-private fun ChoicePart(choice: ChoiceView, actions: CardActions, reveal: SheetReveal? = null) {
-    Stack(Gap.Block, Modifier.fillMaxWidth().testTag("size_choice")) {
-        when (val notice = choice.notice) {
-            is ChoiceNotice.Failed -> {
-                Notice(
-                    "Couldn't read this model's sizes.",
-                    action = if (notice.retryable) "Try again" else null,
-                    onAction = actions.onRetry,
-                    inset = false,
-                )
-            }
-
-            ChoiceNotice.NoFile -> {
-                Notice("This model has no file this app can run.", inset = false)
-            }
-
-            is ChoiceNotice.OtherSizes, null -> {
-                choice.alreadyHere?.let { quant -> AlreadyHere(quant, actions.onDoneChoosing) }
-                SegmentedSwitch(
-                    options = listOf("Basic", "Advanced"),
-                    selected = choice.mode.ordinal,
-                    onSelect = { actions.onMode(SheetMode.entries[it]) },
-                    modifier = Modifier.fillMaxWidth().testTag("mode_switch"),
-                    quiet = true,
-                )
-                ChoiceSizes(choice, actions, reveal)
-                if (notice is ChoiceNotice.OtherSizes) {
-                    Notice(
-                        "Other sizes need the network.",
-                        action = if (notice.retryable) "Try again" else null,
-                        onAction = actions.onRetry,
-                        inset = false,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Basic's three sizes and Advanced's every quant: a body that changes kind fades through while the part's height eases
- * between them. The size Get would fetch carries [reveal]'s modifier, in either mode.
- */
-@Composable
-private fun ChoiceSizes(choice: ChoiceView, actions: CardActions, reveal: SheetReveal?) {
-    val target = reveal?.modifier ?: Modifier
-    FadeThrough(choice, Modifier.fillMaxWidth(), contentKey = { it.mode }, sizeEases = true) { shown ->
-        Stack(Gap.Block, Modifier.fillMaxWidth()) {
-            when (shown.mode) {
-                SheetMode.Basic -> {
-                    shown.tiers.forEach {
-                        // a placeholder is never the selected one
-                        val selected = it.quant != null && it.quant == shown.selected
-                        TierOption(it, selected, actions, if (selected) target else Modifier)
-                    }
-                }
-
-                SheetMode.Advanced -> {
-                    AdvancedQuants(shown, actions, reveal)
-                }
-            }
-        }
-    }
-}
-
-/**
- * "Q4_K_M is already on this phone." over the sizes "Another size" opened, which is why another is selected, with
- * Done, the quiet way back to "Start a chat".
- */
-@Composable
-private fun AlreadyHere(quant: String, onDone: () -> Unit) {
-    Inline(Gap.Block, Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "$quant is already on this phone.",
-            Modifier.weight(1f).testTag("already_here"),
-            color = LocalDemoColors.current.muted,
-            style = DemoType.bodyMedium,
-        )
-        QuietButton("Done", onDone, Modifier.testTag("done_choosing"), bordered = true, subtle = true)
-    }
-}
-
-/**
- * One of Basic's sizes: its title, the quant and the whole size under it ("Q4_K_M · 3.4 GB"), the fit symbol and a
- * radio mark. A size the upload lacks stays, disabled, as "Not in this upload"; one not yet known holds its place.
- */
-@Composable
-private fun TierOption(tier: TierView, selected: Boolean, actions: CardActions, modifier: Modifier = Modifier) {
-    val quant = tier.quant
-    val enabled = quant != null && !tier.onPhone
-    val line =
-        when {
-            tier.missing -> {
-                "Not in this upload"
-            }
-
-            quant == null -> {
-                tier.note.orEmpty()
-            }
-
-            else -> {
-                listOfNotNull(quant, tier.bytes?.let(Format::sizeInGb), ON_PHONE.takeIf { tier.onPhone })
-                    .joinToString(" · ")
-            }
-        }
-    RowCard(
-        modifier.testTag("tier_${tier.tier.name}"),
-        selected = selected,
-        onClick = if (enabled) ({ actions.onSelect(checkNotNull(quant)) }) else null,
-        // a size on the phone looks as Advanced's file on the phone does
-        available = !tier.onPhone,
-    ) {
-        ListRow(
-            title = tier.tier.title(),
-            subtitle = line,
-            // Regular, in the card's quiet type: only the chosen segment above carries weight (D123)
-            titleStyle = DemoType.bodyMedium,
-            end = tier.fit?.let { fit -> { FitSymbol(fit.label.level(), fit.label.text()) } },
-            control = { RadioMark(selected, enabled = enabled) },
-        )
-    }
-}
-
-private fun SizeTier.title() =
-    when (this) {
-        SizeTier.Smaller -> "Smaller"
-        SizeTier.Recommended -> "Recommended"
-        SizeTier.Best -> "Best quality"
-    }
-
-/**
- * Every quant in the sheet's one scroll (no nested list, models audit S15), its fit column titled "Runs here" (S8),
- * "Recommended" or "On phone" as words under the quant (S2), then the image reader as a matching row.
- */
-@Composable
-private fun AdvancedQuants(choice: ChoiceView, actions: CardActions, reveal: SheetReveal? = null) {
-    val target = reveal?.modifier ?: Modifier
-    QuantHeader("Quant", "Size", "Runs here")
-    for (quant in choice.quants) {
-        val selected = quant.quant == choice.selected
-        QuantRow(
-            quant = quant.quant,
-            size = Format.sizeInGb(quant.bytes),
-            selected = selected,
-            modifier = (if (selected) target else Modifier).testTag("quant_row"),
-            // a file already on the phone can't be got again, as Basic's tier on the phone can't ("Open")
-            included = quant.onPhone,
-            onClick = { if (!quant.onPhone) actions.onSelect(quant.quant) },
-            note =
-                when {
-                    quant.onPhone -> "On phone"
-                    quant.recommended -> "Recommended"
-                    else -> null
-                },
-            notes = true,
-            symbol = { quant.fit?.let { FitSymbol(it.label.level(), it.label.text()) } },
-        )
-    }
-    // the image reader is a fact under the list, not a choice: flat, no card edge, in words
-    choice.readerBytes?.let { bytes ->
-        QuantRow(
-            quant = "Image reader",
-            size = Format.sizeInGb(bytes),
-            selected = false,
-            modifier = Modifier.testTag("image_reader"),
-            included = true,
-            flat = true,
-            symbol = { Text("Included", color = LocalDemoColors.current.muted, style = DemoType.bodySmall) },
-        )
-    }
-}
-
-/**
- * The model's page under the card's own parts, after a larger gap: a quiet "About" that says whose words follow
- * (models audit S6), the page in page mode, muted and small (D123), and its source, the [repo], at its end; nothing
- * while it isn't known (no bar, S4), and nothing when it couldn't be read: the choice's one notice and its Try again
- * cover it (S20). A tapped link goes to [onLink], which opens a linked model's card or the browser (D156).
- */
-@Composable
-private fun PagePart(page: PageView, repo: String, onLink: (String) -> Unit) {
-    when (page) {
-        PageView.Unknown, PageView.None, is PageView.Failed -> {
-            Unit
-        }
-
-        is PageView.Markdown -> {
-            // the page follows the choice at the column's one gap; no push off the compact fold, which left a hole
-            // once the sheet was open (D124)
-            Stack(Gap.Block, Modifier.fillMaxWidth().padding(top = DemoSpacing.item)) {
-                val soft = LocalDemoColors.current.soft
-                Text(PAGE_OVERLINE, Modifier.testTag("page_overline"), color = soft, style = DemoType.quietLabel)
-                MarkdownText(
-                    page.blocks,
-                    onCopyCode = {},
-                    Modifier.fillMaxWidth().testTag("model_page"),
-                    page = true,
-                    onLink = onLink,
-                )
-                Text(
-                    "Source: $repo",
-                    Modifier.testTag("page_source"),
-                    color = soft,
-                    style = DemoType.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.MiddleEllipsis,
-                )
-            }
-        }
-    }
-}
-
-internal const val PAGE_OVERLINE = "About"
-internal const val ANOTHER_SIZE = "Another size"
-private const val HUB_ORIGIN = "https://huggingface.co"
-private const val ON_PHONE = "On this phone"

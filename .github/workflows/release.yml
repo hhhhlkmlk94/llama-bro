@@ -84,8 +84,15 @@ jobs:
       - name: Verify signature and architecture
         run: |
           apk=demo/app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose --print-certs "$apk"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt" dump badging "$apk" | grep -q "native-code: 'arm64-v8a'"
+          bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$bt/apksigner" verify --verbose --print-certs "$apk"
+          if command -v "$bt/aapt" >/dev/null 2>&1; then
+            "$bt/aapt" dump badging "$apk" | grep -q "native-code: 'arm64-v8a'"
+          fi
+          abis=$(unzip -Z1 "$apk" | grep '^lib/' | cut -d/ -f2 | sort -u)
+          echo "Packaged ABIs:"
+          echo "$abis"
+          [ "$abis" = "arm64-v8a" ]
           mkdir -p out
           cp "$apk" out/llama-bro-zh-cn-arm64-v8a.apk
           (cd out && sha256sum *.apk > SHA256SUMS)

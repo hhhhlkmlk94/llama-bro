@@ -106,11 +106,11 @@ class ModelRowAndDownloadPanelTest {
                 DownloadPanel(view(DownloadStage.Stopped, "The connection dropped"), onToggle = { toggled++ }, {})
             }
         }
-        rule.onNodeWithContentDescription("Pause").performClick()
-        rule.onNodeWithContentDescription("Resume").performClick()
-        rule.onNodeWithContentDescription("Try again").performClick()
+        rule.onNodeWithContentDescription("暂停").performClick()
+        rule.onNodeWithContentDescription("继续").performClick()
+        rule.onNodeWithContentDescription("重试").performClick()
         assertEquals(3, toggled)
-        rule.onAllNodesWithContentDescription("Cancel")[0].performClick()
+        rule.onAllNodesWithContentDescription("取消")[0].performClick()
         assertEquals(1, cancelled)
     }
 
@@ -121,7 +121,7 @@ class ModelRowAndDownloadPanelTest {
                 DownloadPanel(view(DownloadStage.Downloading), onToggle = {}, onCancel = {}, compact = true)
             }
         }
-        for (label in listOf("Pause", "Cancel")) {
+        for (label in listOf("暂停", "取消")) {
             val bounds = rule.onNodeWithContentDescription(label).getBoundsInRoot()
             assertEquals(label, DemoSize.target, bounds.height)
         }
@@ -132,7 +132,7 @@ class ModelRowAndDownloadPanelTest {
         show { DownloadPanel(view(DownloadStage.Downloading), onToggle = {}, onCancel = {}) }
         val progress =
             rule
-                .onNodeWithContentDescription("Pause")
+                .onNodeWithContentDescription("暂停")
                 .fetchSemanticsNode()
                 .config
                 .getOrNull(SemanticsProperties.ProgressBarRangeInfo)
@@ -149,11 +149,11 @@ class ModelRowAndDownloadPanelTest {
                 DownloadPanel(view(DownloadStage.Stopped, "The connection dropped"), onToggle = {}, onCancel = {})
             }
         }
-        rule.onNodeWithText("Downloading · Q4_K_M").assertExists()
+        rule.onNodeWithText("正在下载 · Q4_K_M").assertExists()
         rule.onNodeWithText("0.9 of 3.4 GB · 4 min left").assertExists()
-        rule.onNodeWithText("Waiting · Q4_K_M").assertExists()
+        rule.onNodeWithText("等待中 · Q4_K_M").assertExists()
         rule.onNodeWithText("after Gemma 3 4B").assertExists()
-        rule.onNodeWithText("Stopped · Q4_K_M").assertExists()
+        rule.onNodeWithText("已停止 · Q4_K_M").assertExists()
     }
 
     @Composable
@@ -195,7 +195,7 @@ class ModelRowAndDownloadPanelTest {
         show { GemmaRow("row", onClick = { clicked++ }, onLongClick = { held++ }, onInfo = { info++ }) }
         rule.onNodeWithTag("row").performTouchInput { longClick() }
         assertEquals(1, held)
-        rule.onNodeWithContentDescription("About Gemma 3 4B").performClick()
+        rule.onNodeWithContentDescription("关于 Gemma 3 4B").performClick()
         assertEquals(1, info)
         rule.onNodeWithTag("row").performClick()
         assertEquals("the info action is its own tap, not the row's", 1, clicked)
@@ -209,7 +209,7 @@ class ModelRowAndDownloadPanelTest {
                 GemmaRow("info", state = "Current", onInfo = {})
             }
         }
-        assertEquals(DemoSize.target, rule.onNodeWithContentDescription("About Gemma 3 4B").getBoundsInRoot().height)
+        assertEquals(DemoSize.target, rule.onNodeWithContentDescription("关于 Gemma 3 4B").getBoundsInRoot().height)
         assertEquals(
             rule.onNodeWithTag("plain").getBoundsInRoot().height,
             rule.onNodeWithTag("info").getBoundsInRoot().height,
@@ -360,16 +360,16 @@ class ModelRowAndDownloadPanelTest {
         // frame by frame, the two stages' lines are never on screen together
         repeat(FADE_THROUGH_FRAMES) {
             toMidTransition(1)
-            val old = rule.onAllNodesWithText("Downloading · Q4_K_M").fetchSemanticsNodes().size
-            val new = rule.onAllNodesWithText("Stopped · Q4_K_M").fetchSemanticsNodes().size
+            val old = rule.onAllNodesWithText("正在下载 · Q4_K_M").fetchSemanticsNodes().size
+            val new = rule.onAllNodesWithText("已停止 · Q4_K_M").fetchSemanticsNodes().size
             assertTrue("frame $it shows both stages", old == 0 || new == 0)
             assertEquals(DemoSize.button, rule.onNodeWithTag("full").getBoundsInRoot().height)
             assertEquals(DemoSize.target, rule.onNodeWithTag("compact").getBoundsInRoot().height)
         }
-        rule.onAllNodesWithText("Stopped · Q4_K_M")[0].assertExists()
+        rule.onAllNodesWithText("已停止 · Q4_K_M")[0].assertExists()
         // each panel's control already answers to the new stage, with one name, not the two fading glyphs'
-        assertEquals(2, rule.onAllNodesWithContentDescription("Try again").fetchSemanticsNodes().size)
-        assertEquals(0, rule.onAllNodesWithContentDescription("Pause").fetchSemanticsNodes().size)
+        assertEquals(2, rule.onAllNodesWithContentDescription("重试").fetchSemanticsNodes().size)
+        assertEquals(0, rule.onAllNodesWithContentDescription("暂停").fetchSemanticsNodes().size)
     }
 
     /**

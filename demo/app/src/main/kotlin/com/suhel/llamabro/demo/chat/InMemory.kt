@@ -25,7 +25,7 @@ data class InMemory(val name: String, val detail: String)
 internal fun kTokens(tokens: Int): String = "${tokens / TOKENS_PER_K}k"
 
 /** The context the SDK picked, as the In memory now row reads it: "16k context". */
-internal fun contextLabel(tokens: Int): String = "${kTokens(tokens)} context"
+internal fun contextLabel(tokens: Int): String = "${kTokens(tokens)} 上下文"
 
 private const val TOKENS_PER_K = 1_024
 
