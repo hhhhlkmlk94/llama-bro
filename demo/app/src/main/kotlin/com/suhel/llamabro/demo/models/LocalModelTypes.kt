@@ -40,7 +40,7 @@ data class ImportProgress(val fileName: String, val bytesCopied: Long, val total
 }
 
 /** Raised when a picked local file cannot be imported (wrong format, insufficient space, read failure). */
-class LocalImportException(message: String) : Exception(message)
+class LocalImportException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** Platform abstraction for reading a picked file URI and checking available disk space. */
 interface LocalImportSource {

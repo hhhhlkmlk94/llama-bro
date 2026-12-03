@@ -92,8 +92,6 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
         return CardTarget(file.quant, file.bytes + file.encoderBytes, file.bytes)
     }
 
-    fun page(cached: Cached<PageFacts>): PageView = PageView.None
-
     fun fit(file: RepoFile, device: DeviceFacts): FitView =
         Fits.quick(file.bytes + file.encoderBytes, speedBytes(file.bytes), device)
 

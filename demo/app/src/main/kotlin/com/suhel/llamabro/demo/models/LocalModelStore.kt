@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.security.MessageDigest
 
 /**
@@ -205,41 +206,52 @@ class LocalModelStore(
             if (!LocalGgufReader.hasMagic(prefix)) {
                 throw LocalImportException("「$fileName」不是有效的 GGUF 模型文件。")
             }
-            var copied = prefix.size.toLong()
-            progressInput.value = ImportProgress(fileName, copied, declaredSize)
-            try {
-                target.outputStream().use { out ->
-                    out.write(prefix)
-                    val buffer = ByteArray(COPY_BUFFER_BYTES)
-                    var lastReport = 0L
-                    while (true) {
-                        val read = stream.read(buffer)
-                        if (read < 0) break
-                        out.write(buffer, 0, read)
-                        copied += read
-                        if (copied - lastReport >= PROGRESS_STEP_BYTES) {
-                            lastReport = copied
-                            progressInput.value = ImportProgress(fileName, copied, declaredSize)
-                        }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: IOException) {
-                throw LocalImportException("导入「$fileName」时写入失败：${e.message ?: "请检查剩余空间"}")
-            }
+            val copied = writeStreamToFile(stream, prefix, fileName, declaredSize, target)
             progressInput.value = ImportProgress(fileName, copied, declaredSize ?: copied)
             copied
         }
+    }
+
+    private fun writeStreamToFile(
+        stream: InputStream,
+        prefix: ByteArray,
+        fileName: String,
+        declaredSize: Long?,
+        target: File,
+    ): Long {
+        var copied = prefix.size.toLong()
+        progressInput.value = ImportProgress(fileName, copied, declaredSize)
+        try {
+            target.outputStream().use { out ->
+                out.write(prefix)
+                val buffer = ByteArray(COPY_BUFFER_BYTES)
+                var lastReport = 0L
+                var read = stream.read(buffer)
+                while (read >= 0) {
+                    out.write(buffer, 0, read)
+                    copied += read
+                    if (copied - lastReport >= PROGRESS_STEP_BYTES) {
+                        lastReport = copied
+                        progressInput.value = ImportProgress(fileName, copied, declaredSize)
+                    }
+                    read = stream.read(buffer)
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            throw LocalImportException("导入「$fileName」时写入失败：${e.message ?: "请检查剩余空间"}", e)
+        }
+        return copied
     }
 
     private fun inspectGguf(file: File, fileName: String): LocalGgufInfo =
         try {
             LocalGgufReader.inspect(file)
         } catch (e: IllegalArgumentException) {
-            throw LocalImportException("「$fileName」的 GGUF 文件头损坏或不受支持：${e.message.orEmpty()}")
+            throw LocalImportException("「$fileName」的 GGUF 文件头损坏或不受支持：${e.message.orEmpty()}", e)
         } catch (e: IOException) {
-            throw LocalImportException("无法解析「$fileName」：${e.message.orEmpty()}")
+            throw LocalImportException("无法解析「$fileName」：${e.message.orEmpty()}", e)
         }
 
     private fun commitModel(

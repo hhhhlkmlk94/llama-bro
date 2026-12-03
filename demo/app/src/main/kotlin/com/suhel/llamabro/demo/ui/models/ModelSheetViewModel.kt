@@ -232,6 +232,7 @@ class ModelSheetViewModel(
         choosingInput.value = false
     }
 
+    @Suppress("FunctionOnlyReturningConstant")
     fun get(): HfModel? = null
 
     fun onPhone(): HfModel? =
