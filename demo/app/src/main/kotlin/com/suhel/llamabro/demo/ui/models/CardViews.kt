@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.ui.models
 
 import com.suhel.llamabro.demo.designsystem.components.DownloadStage
 import com.suhel.llamabro.demo.designsystem.components.DownloadView
+import com.suhel.llamabro.demo.models.Cached
 import com.suhel.llamabro.demo.models.Capability
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.DownloadRecord

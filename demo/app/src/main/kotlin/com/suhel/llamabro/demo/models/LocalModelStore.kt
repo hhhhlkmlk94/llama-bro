@@ -7,7 +7,6 @@ import com.suhel.llamabro.demo.data.ModelSenses
 import com.suhel.llamabro.demo.data.settings.CardSampling
 import com.suhel.llamabro.demo.data.settings.Knob
 import com.suhel.llamabro.demo.data.settings.Knobs
-import com.suhel.llamabro.hub.CachedModel
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -150,12 +149,6 @@ class LocalModelStore(
         val mmprojFile = File(dir, MMPROJ_FILE).takeIf { it.isFile && meta.mmprojBytes > 0 }
         return ModelSource.file(modelFile.absolutePath) { mmproj = mmprojFile?.absolutePath }
     }
-
-    /** Lists all imported models (including the local embedder if present) as [CachedModel] entries. */
-    fun cachedModels(): List<CachedModel> =
-        (_models.value + listOfNotNull(_embedder.value)).map { meta ->
-            CachedModel(meta.hfModel(), meta.sizeBytes)
-        }
 
     /** Returns GGUF header senses for [key], or null if [key] is not a local model. */
     fun senses(key: HfModel): ModelSenses? {

@@ -160,11 +160,12 @@ class ModelRepository(
         return meta
     }
 
-    private suspend fun allInstalled(): List<CachedModel> {
-        val local = localModels?.cachedModels().orEmpty()
-        val cached = installed()
-        return (local + cached).distinctBy { it.model.toString() }
-    }
+    private suspend fun allInstalled(): List<CachedModel> = installed()
+
+    private val localAllMeta: Flow<List<LocalModelMeta>> =
+        localModels?.let { store ->
+            combine(store.models, store.embedder) { list, embedder -> list + listOfNotNull(embedder) }
+        } ?: flowOf(emptyList())
 
     override val library: Flow<List<LibraryModel>> =
         combine(
@@ -175,22 +176,35 @@ class ModelRepository(
             settings.settings.map { it.defaultModel }.distinctUntilChanged(),
             lastUsed.distinctUntilChanged(),
             settings.modelSenses.distinctUntilChanged(),
-        ) { (scanned, listings), defaultKey, used, headers ->
-            scanned.entries
-                .map { entry ->
-                    val local = localModels?.metaOf(entry.model)
+            localAllMeta,
+        ) { (scanned, listings), defaultKey, used, headers, localList ->
+            val localRows =
+                localList.map { local ->
+                    LibraryModel(
+                        key = local.hfModel(),
+                        name = local.name,
+                        sizeBytes = local.sizeBytes,
+                        lastUsed = used[local.key],
+                        isDefault = local.key == defaultKey,
+                        readerBytes = local.mmprojBytes,
+                        chats = !local.isEmbedder && local.hasChatTemplate,
+                    )
+                }
+            val hubRows =
+                scanned.entries.map { entry ->
                     LibraryModel(
                         key = entry.model,
-                        name = local?.name ?: Names.of(entry.model),
+                        name = Names.of(entry.model),
                         sizeBytes = entry.sizeBytes,
                         lastUsed = used[entry.model.toString()],
                         isDefault = entry.model.toString() == defaultKey,
-                        readerBytes = local?.mmprojBytes ?: readerOf(entry.model, listings),
-                        chats =
-                            local?.let { !it.isEmbedder && it.hasChatTemplate }
-                                ?: isChatModel(entry.model, headers[entry.model.toString()]),
+                        readerBytes = readerOf(entry.model, listings),
+                        chats = isChatModel(entry.model, headers[entry.model.toString()]),
                     )
-                }.sortedWith(compareByDescending<LibraryModel> { it.lastUsed ?: 0L }.thenBy { it.name })
+                }
+            (localRows + hubRows)
+                .distinctBy { it.key.toString() }
+                .sortedWith(compareByDescending<LibraryModel> { it.lastUsed ?: 0L }.thenBy { it.name })
         }.distinctUntilChanged()
 
     /**

@@ -9,6 +9,7 @@ import com.suhel.llamabro.demo.data.settings.FiltersChange
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.designsystem.components.DownloadView
 import com.suhel.llamabro.demo.models.DeviceFacts
+import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.HubSearch
 import com.suhel.llamabro.demo.models.ImportProgress
@@ -327,6 +328,7 @@ class ModelsViewModel(
     }
 
     companion object {
+        const val MIN_QUERY = 2
         private const val QUERY_KEY = "models_query"
         private const val STOP_TIMEOUT = 5_000L
     }
