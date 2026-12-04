@@ -403,7 +403,7 @@ class ChatViewModel(
         val kept = saved.filter(draftPictureExists)
         if (kept.size != saved.size) {
             savedState[DRAFT_IMAGES_KEY] = ArrayList(kept)
-            _problem.value = "A photo in your draft is gone."
+            _problem.value = "草稿中的一张图片已丢失。"
         }
         return ComposerDraft(
             text = savedState.get<String>(DRAFT_TEXT_KEY).orEmpty(),
@@ -454,7 +454,7 @@ class ChatViewModel(
                 throw e
             } catch (ignored: Exception) {
                 // the database refused the message (its chat went meanwhile): the draft stays, and the bar says so
-                _problem.value = "That message couldn't be sent."
+                _problem.value = "该消息发送失败。"
             } finally {
                 sending.end()
             }
@@ -505,7 +505,7 @@ class ChatViewModel(
 
     /** The system has no photo picker to open: one plain line instead of a crash. */
     fun photoPickerMissing() {
-        _problem.value = "This phone has no photo picker."
+        _problem.value = "设备没有可用的图片选择器。"
     }
 
     /** Saves the picked photo (downscaled) and attaches it; at most four. */
@@ -520,7 +520,7 @@ class ChatViewModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (ignored: Exception) {
-                    _problem.value = "That photo couldn't be opened."
+                    _problem.value = "无法打开该图片。"
                     return@launch
                 }
             // two picks can race past the limit: the draft decides, atomically, whether this one fits

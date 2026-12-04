@@ -40,10 +40,6 @@ import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.ui.mode
 
-/**
- * A settings screen: a floating top bar with Back over its body, whose parts are a section apart on the gutter, and an
- * optional [bottomBar] floating over its bottom.
- */
 @Composable
 fun SettingsPage(
     title: String,
@@ -56,7 +52,7 @@ fun SettingsPage(
         topBar = {
             TopBar(
                 title = { TopBarTitle(title) },
-                start = { IconAction(DemoIcons.Back, "Back", onClick = onBack) },
+                start = { IconAction(DemoIcons.Back, "返回", onClick = onBack) },
             )
         },
         modifier = modifier,
@@ -65,88 +61,80 @@ fun SettingsPage(
     )
 }
 
-/** Settings home: the areas in groups, each row opening its page (demo design §4.5). */
+/** Settings home: the areas in groups, each row opening its page. */
 @Composable
 fun SettingsHome(onBack: () -> Unit, onOpen: (String) -> Unit, routes: SettingsRoutes) {
-    SettingsPage("Settings", onBack, Modifier.testTag("settings_home")) {
-        Section("General") {
+    SettingsPage("设置", onBack, Modifier.testTag("settings_home")) {
+        Section("通用") {
             GroupedList {
                 row {
                     ListRow(
-                        "Appearance",
-                        subtitle = "Layout, theme and glass",
+                        "外观",
+                        subtitle = "布局、主题与液态玻璃效果",
                         chevron = true,
                         onClick = { onOpen(routes.appearance) },
                     )
                 }
                 row {
                     ListRow(
-                        "Custom instructions",
-                        subtitle = "Tell every chat about you",
+                        "自定义指令",
+                        subtitle = "告诉每个对话关于您的背景与偏好",
                         chevron = true,
                         onClick = { onOpen(routes.instructions) },
                     )
                 }
             }
         }
-        Section("Models") {
+        Section("模型") {
             GroupedList {
                 row {
                     ListRow(
-                        "Default model",
-                        subtitle = "Which model new chats start with",
+                        "默认模型",
+                        subtitle = "新建对话默认使用的模型",
                         chevron = true,
                         onClick = { onOpen(routes.defaultModel) },
                     )
                 }
                 row {
                     ListRow(
-                        "Hugging Face token",
-                        subtitle = "For models that need one",
-                        chevron = true,
-                        onClick = { onOpen(routes.token) },
-                    )
-                }
-                row {
-                    ListRow(
-                        "Inference",
-                        subtitle = "Context, reply length and each model's values",
+                        "推理参数",
+                        subtitle = "上下文长度、回复长度与各模型采样参数",
                         chevron = true,
                         onClick = { onOpen(routes.inference) },
                     )
                 }
                 row {
                     ListRow(
-                        "Processor",
-                        subtitle = "Where models run: NPU, GPU or CPU",
+                        "处理器",
+                        subtitle = "运行位置：NPU、GPU 或 CPU",
                         chevron = true,
                         onClick = { onOpen(routes.processor) },
                     )
                 }
                 row {
                     ListRow(
-                        "Memory",
-                        subtitle = "The model in memory, and when it's freed",
+                        "内存管理",
+                        subtitle = "当前加载的模型与自动释放时机",
                         chevron = true,
                         onClick = { onOpen(routes.memory) },
                     )
                 }
                 row {
                     ListRow(
-                        "Voice",
-                        subtitle = "Voice mode and dictation",
+                        "语音",
+                        subtitle = "语音对话模式与语音输入",
                         chevron = true,
                         onClick = { onOpen(routes.voice) },
                     )
                 }
             }
         }
-        Section("App") {
+        Section("应用") {
             GroupedList {
                 row {
                     ListRow(
-                        "About",
-                        subtitle = "Versions and licences",
+                        "关于",
+                        subtitle = "版本信息与开源许可",
                         chevron = true,
                         onClick = { onOpen(routes.about) },
                     )
@@ -156,7 +144,6 @@ fun SettingsHome(onBack: () -> Unit, onOpen: (String) -> Unit, routes: SettingsR
     }
 }
 
-/** The routes settings rows open (the shell owns the real ones). */
 data class SettingsRoutes(
     val appearance: String,
     val instructions: String,
@@ -175,7 +162,6 @@ fun AppearanceScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onGlass: 
     AppearanceContent(state.layout, state.theme.mode(), viewModel::setLayout, viewModel::setTheme, onBack, onGlass)
 }
 
-/** The layout choice (two small pictures of the two layouts), the theme switch, and the way to the glass (D152). */
 @Composable
 fun AppearanceContent(
     layout: AppLayout,
@@ -185,42 +171,42 @@ fun AppearanceContent(
     onBack: () -> Unit,
     onGlass: () -> Unit,
 ) {
-    SettingsPage("Appearance", onBack) {
-        Section("Layout") {
+    SettingsPage("外观", onBack) {
+        Section("界面布局") {
             Inline(Gap.Item, Modifier.fillMaxWidth()) {
                 LayoutPreviewCard(
                     LayoutKind.Sidebar,
-                    "Sidebar",
-                    "Like ChatGPT",
+                    "侧边栏",
+                    "类似 ChatGPT",
                     layout == AppLayout.Sidebar,
                     onClick = { onLayout(AppLayout.Sidebar) },
                     modifier = Modifier.weight(1f).testTag("layout_sidebar"),
                 )
                 LayoutPreviewCard(
                     LayoutKind.ChatList,
-                    "Chat list",
-                    "Like messages",
+                    "对话列表",
+                    "类似即时通讯",
                     layout == AppLayout.ChatList,
                     onClick = { onLayout(AppLayout.ChatList) },
                     modifier = Modifier.weight(1f).testTag("layout_chat_list"),
                 )
             }
         }
-        Section("Theme") {
+        Section("主题模式") {
             val modes = ThemeMode.entries
             SegmentedSwitch(
-                modes.map { it.name },
+                modes.map { it.label() },
                 modes.indexOf(theme),
                 { onTheme(modes[it]) },
                 Modifier.fillMaxWidth().testTag("theme_switch"),
             )
         }
-        Section("Glass") {
+        Section("玻璃质感") {
             GroupedList {
                 row {
                     ListRow(
-                        "Glass",
-                        subtitle = "Blur, refraction and colour split",
+                        "液态玻璃效果",
+                        subtitle = "模糊、折射与色散调节",
                         chevron = true,
                         onClick = onGlass,
                         modifier = Modifier.testTag("appearance_glass"),
@@ -230,6 +216,13 @@ fun AppearanceContent(
         }
     }
 }
+
+private fun ThemeMode.label(): String =
+    when (this) {
+        ThemeMode.System -> "跟随系统"
+        ThemeMode.Light -> "浅色"
+        ThemeMode.Dark -> "深色"
+    }
 
 @Composable
 fun InstructionsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
@@ -249,7 +242,6 @@ fun InstructionsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     )
 }
 
-/** What every chat should know about the user, and how replies should sound. */
 @Composable
 fun InstructionsContent(
     about: String,
@@ -259,19 +251,19 @@ fun InstructionsContent(
     onSave: () -> Unit,
     onBack: () -> Unit,
 ) {
-    SettingsPage("Custom instructions", onBack) {
-        Section("About me") {
+    SettingsPage("自定义指令", onBack) {
+        Section("关于我") {
             TextArea(
                 about,
                 onAbout,
-                "What should every chat know about you?",
+                "希望每次对话都了解您的哪些信息？",
                 Modifier.fillMaxWidth().testTag("instructions_about"),
             )
         }
-        Section("How to answer") {
-            TextArea(style, onStyle, "How should replies sound?", Modifier.fillMaxWidth().testTag("instructions_style"))
+        Section("回答风格") {
+            TextArea(style, onStyle, "希望模型以什么语气或方式回答？", Modifier.fillMaxWidth().testTag("instructions_style"))
         }
-        PrimaryButton("Save", onSave, Modifier.fillMaxWidth().testTag("instructions_save"))
+        PrimaryButton("保存", onSave, Modifier.fillMaxWidth().testTag("instructions_save"))
     }
 }
 
@@ -282,7 +274,6 @@ fun DefaultModelScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     DefaultModelContent(state.defaultModel, library, viewModel::pinDefault, onBack)
 }
 
-/** "Last used", then every model on the phone; the pinned one is ticked. [defaultModel] null means last used. */
 @Composable
 fun DefaultModelContent(
     defaultModel: String?,
@@ -290,25 +281,24 @@ fun DefaultModelContent(
     onPin: (String?) -> Unit,
     onBack: () -> Unit,
 ) {
-    SettingsPage("Default model", onBack) {
+    SettingsPage("默认模型", onBack) {
         GroupedList {
             row {
                 ListRow(
-                    "Last used",
-                    subtitle = "New chats start with the model you used last",
+                    "上次使用的模型",
+                    subtitle = "新建对话自动沿用您上次使用的模型",
                     selected = defaultModel == null,
                     onClick = { onPin(null) },
                 )
             }
         }
         if (library.isNotEmpty()) {
-            Section("On this phone") {
+            Section("本机模型") {
                 GroupedList {
                     for (model in library) {
                         row {
                             ListRow(
                                 model.name,
-                                // the one size, the file and its image reader (models-page design §7)
                                 subtitle = Format.sizeInGb(model.totalBytes),
                                 selected = defaultModel == model.key.toString(),
                                 onClick = { onPin(model.key.toString()) },
@@ -338,7 +328,6 @@ fun TokenScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     )
 }
 
-/** Where the user pastes a Hugging Face token; a saved one is never shown again, only that it exists. */
 @Composable
 fun TokenContent(
     hasToken: Boolean,
@@ -348,39 +337,37 @@ fun TokenContent(
     onRemove: () -> Unit,
     onBack: () -> Unit,
 ) {
-    SettingsPage("Hugging Face token", onBack) {
+    SettingsPage("Hugging Face 令牌", onBack) {
         Stack(Gap.Item) {
             Text(
-                "Some models on Hugging Face need you to sign in. Paste a read token here. It's saved privately on " +
-                    "this phone and sent only to Hugging Face.",
+                "访问部分受限模型需要登录凭证。当前版本仅支持导入本地模型，无需配置在线令牌。",
                 color = LocalDemoColors.current.muted,
                 style = DemoType.body,
             )
             SearchField(
                 text,
                 onText,
-                if (hasToken) "A token is saved" else "Paste your token",
+                if (hasToken) "已保存令牌" else "粘贴您的令牌",
                 Modifier.fillMaxWidth().testTag("token_field"),
                 icon = DemoIcons.Key,
                 secret = true,
             )
-            PrimaryButton("Save", onSave, Modifier.fillMaxWidth().testTag("token_save"), enabled = text.isNotBlank())
+            PrimaryButton("保存", onSave, Modifier.fillMaxWidth().testTag("token_save"), enabled = text.isNotBlank())
         }
         if (hasToken) {
             Stack(Gap.Block) {
                 Text(
-                    "Saved privately on this phone",
+                    "已私密保存在本机",
                     color = LocalDemoColors.current.muted,
                     style = DemoType.bodyMedium,
                     modifier = Modifier.testTag("token_saved"),
                 )
-                QuietButton("Remove", onRemove, Modifier.testTag("token_remove"), bordered = true, destructive = true)
+                QuietButton("移除", onRemove, Modifier.testTag("token_remove"), bordered = true, destructive = true)
             }
         }
     }
 }
 
-/** The pinned llama.cpp build (design: the submodule at b12653). */
 private const val LLAMA_CPP_BUILD = "b12653"
 
 @Composable
@@ -390,22 +377,21 @@ fun AboutScreen(onBack: () -> Unit) {
     AboutContent(version, onBack)
 }
 
-/** The app's version, the llama.cpp build it carries, and the licences of what it is made of. */
 @Composable
 fun AboutContent(version: String, onBack: () -> Unit) {
-    SettingsPage("About", onBack, Modifier.testTag("about")) {
-        Section("Versions") {
+    SettingsPage("关于", onBack, Modifier.testTag("about")) {
+        Section("版本信息") {
             GroupedList {
-                row { ListRow("Version", trailing = version) }
+                row { ListRow("应用版本", trailing = version) }
                 row { ListRow("llama.cpp", trailing = LLAMA_CPP_BUILD) }
             }
         }
-        Section("Licences") {
+        Section("开源许可") {
             GroupedList {
-                row { ListRow("llama.cpp", subtitle = "MIT licence") }
+                row { ListRow("llama.cpp", subtitle = "MIT 许可证") }
                 row { ListRow("Figtree", subtitle = "SIL Open Font Licence 1.1") }
                 row { ListRow("Source Serif 4", subtitle = "SIL Open Font Licence 1.1") }
-                row { ListRow("Jetpack Compose, Room, WorkManager", subtitle = "Apache licence 2.0") }
+                row { ListRow("Jetpack Compose, Room, WorkManager", subtitle = "Apache 2.0 许可证") }
             }
         }
     }

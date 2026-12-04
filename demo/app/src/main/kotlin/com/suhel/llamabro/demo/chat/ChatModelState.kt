@@ -103,4 +103,4 @@ sealed interface ChatModelState {
 }
 
 /** A new chat's header before any model is chosen: what the title's switcher is for. */
-internal const val NO_MODEL_TITLE = "Choose a model"
+internal const val NO_MODEL_TITLE = "选择模型"

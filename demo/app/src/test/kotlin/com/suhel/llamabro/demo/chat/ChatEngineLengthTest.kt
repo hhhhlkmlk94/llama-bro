@@ -146,7 +146,7 @@ class ChatEngineLengthTest {
             assertEquals(ContextSize.UpTo(8_192), ready().config.context)
             // the fake picks 8 192 tokens
             assertEquals(
-                "0.0 GB · CPU · 8k context",
+                "0.0 GB · CPU · 8k 上下文",
                 host.state.value
                     .inMemory()
                     ?.detail,
@@ -252,13 +252,13 @@ class ChatEngineLengthTest {
         runBlocking {
             host.use(swift, LoadConfig())
             assertNull(contextLine(ready(), ContextChoice.Automatic, replying = false))
-            assertEquals("Reloads at 8k with the next message.", contextLine(ready(), ContextChoice.UpTo8k, false))
-            assertEquals("Reloads at 8k after this reply.", contextLine(ready(), ContextChoice.UpTo8k, true))
+            assertEquals("发送下一条消息时以 8k 重新加载。", contextLine(ready(), ContextChoice.UpTo8k, false))
+            assertEquals("本条回复完成后以 8k 重新加载。", contextLine(ready(), ContextChoice.UpTo8k, true))
             assertNull(contextLine(null, ContextChoice.UpTo8k, false))
             host.use(swift, LoadConfig(context = ContextSize.UpTo(8_192)))
             assertNull(contextLine(ready(), ContextChoice.UpTo8k, false))
             assertEquals(
-                "Reloads at the most that fits with the next message.",
+                "发送下一条消息时以 最大可用容量 重新加载。",
                 contextLine(ready(), ContextChoice.Automatic, false),
             )
         }

@@ -109,9 +109,9 @@ class ServerServiceTest {
         pairing.value = mac
         idle()
         val note = asking()!!
-        assertEquals("Pair a computer? Code 4821", note.title())
-        assertEquals("192.168.1.12 · Mac · Chrome asks for the key", note.text())
-        assertEquals(listOf("Approve", "Deny"), note.actions.map { it.title.toString() })
+        assertEquals("允许电脑配对？配对码 4821", note.title())
+        assertEquals("192.168.1.12 · Mac · Chrome 请求访问密钥", note.text())
+        assertEquals(listOf("允许", "拒绝"), note.actions.map { it.title.toString() })
         assertEquals(
             NotificationManager.IMPORTANCE_HIGH,
             context.getSystemService(NotificationManager::class.java).getNotificationChannel("pairing").importance,
@@ -169,10 +169,10 @@ class ServerServiceTest {
         val note = asking()!!
         assertEquals(Notification.VISIBILITY_PRIVATE, note.visibility)
         val public = note.publicVersion!!
-        assertEquals("A device wants to pair", public.title())
+        assertEquals("有设备请求配对", public.title())
         val shown = listOfNotNull(public.title(), public.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
         shown.forEach { assertFalse(it, "4821" in it || "192.168" in it || "Mac" in it) }
-        assertEquals(listOf("Deny"), public.actions.map { it.title.toString() })
+        assertEquals(listOf("拒绝"), public.actions.map { it.title.toString() })
     }
 
     @Test fun denyStillWorksFromLockScreen() {
@@ -264,7 +264,7 @@ class ServerServiceTest {
     @Test fun stopActionStopsServing() {
         val service = running()
         val stop = shown().actions.single()
-        assertEquals("Stop", stop.title.toString())
+        assertEquals("停止", stop.title.toString())
         // the action's intent, delivered to the service as Android would
         controller.get().onStartCommand(shadowOf(stop.actionIntent).savedIntent, 0, 3)
         settle()
@@ -299,41 +299,41 @@ class ServerServiceTest {
     @Test fun notificationNamesModelAndUrl() {
         val service = running()
         val note = shown()
-        assertEquals("Serving ${Names.of(model)} on http://192.168.1.20:8080", note.title())
+        assertEquals("正在为 http://192.168.1.20:8080 提供 ${Names.of(model)} 服务", note.title())
         assertTrue(note.flags and Notification.FLAG_ONGOING_EVENT != 0)
         assertTrue(note.flags and Notification.FLAG_NO_CLEAR != 0)
-        assertEquals("Charging", note.text())
+        assertEquals("正在充电", note.text())
     }
 
     @Test fun notChargingIsShown() {
         val service = running()
         network.setCharging(false)
         idle()
-        assertEquals("Not charging", shown().text())
+        assertEquals("未连接电源", shown().text())
         network.setCharging(true)
         idle()
-        assertEquals("Charging", shown().text())
+        assertEquals("正在充电", shown().text())
     }
 
     @Test fun wifiLostShowsOfflineAndRecovers() {
         val service = running()
         network.setAddresses(emptyList())
         idle()
-        assertEquals("Serving ${Names.of(model)}, not on Wi-Fi", shown().title())
+        assertEquals("正在提供 ${Names.of(model)} 服务（未连接 Wi-Fi）", shown().title())
         // the server keeps running: nothing stopped it
         assertFalse(shadowOf(service).isStoppedBySelf)
         assertEquals(0, stops)
         network.setAddresses(listOf("10.0.0.7"))
         idle()
-        assertEquals("Serving ${Names.of(model)} on http://10.0.0.7:8080", shown().title())
+        assertEquals("正在为 http://10.0.0.7:8080 提供 ${Names.of(model)} 服务", shown().title())
     }
 
     @Test fun loadingShowsTheModelBeforeItServes() {
         state.value = ServingState.Starting(0.4f)
         val service = running()
-        assertEquals("Loading ${Names.of(model)}", shown().title())
+        assertEquals("正在加载 ${Names.of(model)}", shown().title())
         state.value = ServingState.Serving(model, 8080, 1)
         idle()
-        assertEquals("Serving ${Names.of(model)} on http://192.168.1.20:8080", shown().title())
+        assertEquals("正在为 http://192.168.1.20:8080 提供 ${Names.of(model)} 服务", shown().title())
     }
 }

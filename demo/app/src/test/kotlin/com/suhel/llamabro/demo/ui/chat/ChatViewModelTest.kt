@@ -45,7 +45,7 @@ class ChatViewModelTest : ChatViewModelFixture() {
             vm.onText("Hi there")
             vm.send()
             eventually("the line") { vm.problem.value != null }
-            assertEquals("That message couldn't be sent.", vm.problem.value)
+            assertEquals("该消息发送失败。", vm.problem.value)
             assertEquals("Hi there", vm.composer.value.text)
         }
 
@@ -212,6 +212,10 @@ class ChatViewModelTest : ChatViewModelFixture() {
             eventually("the note") { vm.limit.value?.dismissible == true }
             vm.notes.close(vm.limit.value)
             eventually("closed") { vm.limit.value == null }
+            eventually("the first reply finished") {
+                val messages = vm.handle.messages.value
+                messages.isNotEmpty() && messages.none { it.state != MessageState.Done }
+            }
 
             // a line the chat waits on has no close button, and closing does nothing to it
             fake.failLoad(LlamaBroException.ModelLoadFailed.Reason.Other, "the file is corrupt", times = 100)

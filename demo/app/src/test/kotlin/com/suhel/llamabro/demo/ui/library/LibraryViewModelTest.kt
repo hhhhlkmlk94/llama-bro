@@ -61,6 +61,7 @@ class LibraryViewModelTest {
         var progress = Channel<IngestProgress>(Channel.UNLIMITED)
         var importing: Flow<IngestProgress> = progress.receiveAsFlow()
         val imported = mutableListOf<Uri>()
+        val importedEmbedders = mutableListOf<Uri>()
         val removed = mutableListOf<String>()
         var rebuilds = 0
         var gets = 0
@@ -69,6 +70,10 @@ class LibraryViewModelTest {
 
         override fun getEmbedder() {
             gets++
+        }
+
+        override suspend fun importEmbedder(uri: Uri) {
+            importedEmbedders += uri
         }
 
         override fun import(uri: Uri): Flow<IngestProgress> {
@@ -112,20 +117,20 @@ class LibraryViewModelTest {
         val vm = viewModel()
         vm.import(notes)
         assertEquals(listOf(notes), library.imported)
-        assertEquals(WorkLine("Adding a document", null), vm.page().work)
+        assertEquals(WorkLine("正在添加文档", null), vm.page().work)
         assertFalse("one import at a time", vm.page().canImport)
 
         runBlocking { library.progress.send(IngestProgress.Chunked(4)) }
-        assertEquals(WorkLine("Adding a document: 0 of 4 passages", 0f), vm.page().work)
+        assertEquals(WorkLine("正在添加文档：0 / 4 个片段", 0f), vm.page().work)
         runBlocking { library.progress.send(IngestProgress.Embedded(3, 4)) }
-        assertEquals(WorkLine("Adding a document: 3 of 4 passages", 0.75f), vm.page().work)
+        assertEquals(WorkLine("正在添加文档：3 / 4 个片段", 0.75f), vm.page().work)
 
         library.documents.value = listOf(DocumentInfo("n", "Trip notes", "Trip notes.md", 4))
         runBlocking { library.progress.send(IngestProgress.Saved) }
         library.progress.close()
         val page = vm.page()
         assertNull(page.work)
-        assertEquals(listOf(DocumentRow("n", "Trip notes", "4 passages · Trip notes.md")), page.documents)
+        assertEquals(listOf(DocumentRow("n", "Trip notes", "4 个片段 · Trip notes.md")), page.documents)
         assertTrue(page.canImport)
     }
 
@@ -136,7 +141,7 @@ class LibraryViewModelTest {
 
         // the person leaves and comes back: a new page, the same import
         val back = viewModel()
-        assertEquals(WorkLine("Adding a document: 0 of 4 passages", 0f), back.page().work)
+        assertEquals(WorkLine("正在添加文档：0 / 4 个片段", 0f), back.page().work)
         assertFalse("Add stays off while the import runs", back.page().canImport)
         back.import(Uri.parse("content://files/other.md"))
         assertEquals("no second import", listOf(notes), library.imported)
@@ -155,7 +160,7 @@ class LibraryViewModelTest {
         library.documents.value =
             listOf(DocumentInfo("a", "Handbook", "a.md", 1), DocumentInfo("b", "Notes", null, 12))
         val vm = viewModel()
-        assertEquals(listOf("1 passage · a.md", "12 passages"), vm.page().documents.map { it.detail })
+        assertEquals(listOf("1 个片段 · a.md", "12 个片段"), vm.page().documents.map { it.detail })
         vm.remove("a")
         assertEquals(listOf("a"), library.removed)
         assertEquals(listOf("b"), vm.page().documents.map { it.id })
@@ -166,10 +171,10 @@ class LibraryViewModelTest {
         library.mismatch.value = Mismatch(built = "bge-small-en-v1.5-f16", wanted = EMBEDDER)
         val vm = viewModel()
         val mismatch = vm.page().mismatch ?: error("no mismatch line")
-        assertEquals("Rebuild with BGE Small", mismatch.action)
+        assertEquals("使用 BGE Small 重建索引", mismatch.action)
         assertEquals(
-            "This library was indexed by bge-small-en-v1.5-f16, so BGE Small can't search it. Rebuilding " +
-                "indexes its 1 document again; nothing is deleted.",
+            "当前知识库由 bge-small-en-v1.5-f16 建立索引，BGE Small 无法直接检索。" +
+                "重新建立索引将对全部 1 篇文档重新向量化，不会删除任何文档。",
             mismatch.text,
         )
         assertFalse("nothing goes into a library that can't be searched", vm.page().canImport)
@@ -177,7 +182,7 @@ class LibraryViewModelTest {
         vm.rebuild()
         assertEquals(1, library.rebuilds)
         runBlocking { library.progress.send(IngestProgress.Chunked(2)) }
-        assertEquals(WorkLine("Rebuilding the library: 0 of 2 passages", 0f), vm.page().work)
+        assertEquals(WorkLine("正在重建知识库：0 / 2 个片段", 0f), vm.page().work)
         library.mismatch.value = null
         runBlocking { library.progress.send(IngestProgress.Saved) }
         assertNull(vm.page().work)
@@ -189,7 +194,7 @@ class LibraryViewModelTest {
         val page = viewModel().page()
         assertEquals(
             EmbedderLine.DoesNotFit(
-                "BGE Small doesn't fit beside Gemma 3 4B: it needs 600 MB, and 250 MB is free.",
+                "BGE Small 与 Gemma 3 4B 共存时内存不足：需要 600 MB，当前可用 250 MB。",
             ),
             page.embedder,
         )
@@ -201,7 +206,7 @@ class LibraryViewModelTest {
         val vm = viewModel()
         vm.import(notes)
         assertEquals(
-            EmbedderLine.DoesNotFit("BGE Small doesn't fit in the memory this phone has free: it needs 600 MB."),
+            EmbedderLine.DoesNotFit("BGE Small 在当前可用内存中内存不足：需要 600 MB。"),
             vm.page().embedder,
         )
         assertNull(vm.page().work)
@@ -224,16 +229,17 @@ class LibraryViewModelTest {
         library.importing = flow { throw java.io.IOException("No space left on device") }
         val vm = viewModel()
         vm.import(notes)
-        assertEquals("Couldn't add the document: No space left on device.", vm.page().notice)
+        assertEquals("无法添加文档：No space left on device。", vm.page().notice)
     }
 
-    @Test fun missingEmbedderOffersToGetIt() {
+    @Test fun missingEmbedderOffersToImportIt() {
         library.embedder.value = EmbedderDownload.Absent
         val vm = viewModel()
         assertEquals(EmbedderLine.Missing(EMBEDDER, "36 MB"), vm.page().embedder)
         assertFalse(vm.page().canImport)
-        vm.getEmbedder()
-        assertEquals(1, library.gets)
+        val uri = Uri.parse("content://files/bge.gguf")
+        vm.importEmbedder(uri)
+        assertEquals(listOf(uri), library.importedEmbedders)
 
         library.embedder.value = EmbedderDownload.Downloading(0.5f)
         assertEquals(EmbedderLine.Downloading(EMBEDDER, 0.5f), vm.page().embedder)

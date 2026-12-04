@@ -21,25 +21,15 @@ fun ProcessorScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     ProcessorContent(ProcessorState(settings.chip, chips, runsOn), viewModel::setChip, onBack)
 }
 
-/**
- * What Settings › Processor shows: the chip chosen and the kinds this phone has ([chips]), and the line under it
- * ([runsOn], D72): where the model runs when that isn't the chip chosen, or when a model loaded for an earlier choice
- * moves.
- */
 data class ProcessorState(val chip: ChipChoice, val chips: Set<DeviceKind>, val runsOn: String?)
 
-/** Settings › Processor (D157, amending D72): where the models run, NPU, GPU or CPU, for every chat. */
 @Composable
 fun ProcessorContent(state: ProcessorState, onChip: (ChipChoice) -> Unit, onBack: () -> Unit) {
-    SettingsPage("Processor", onBack, Modifier.testTag("processor_settings")) {
-        Section("Runs on") { RunsOn(state, onChip) }
+    SettingsPage("处理器", onBack, Modifier.testTag("processor_settings")) {
+        Section("运行硬件") { RunsOn(state, onChip) }
     }
 }
 
-/**
- * The chip choice (D72): Automatic or a chip, a chip this phone lacks marked so (it still falls back, never fails),
- * then where the model runs when that isn't the chip chosen (or when it moves), and that a change reloads the model.
- */
 @Composable
 private fun RunsOn(state: ProcessorState, onChip: (ChipChoice) -> Unit) {
     GroupedList(Modifier.testTag("runs_on")) {
@@ -58,15 +48,15 @@ private fun RunsOn(state: ProcessorState, onChip: (ChipChoice) -> Unit) {
     SectionNote(RELOAD_NOTE)
 }
 
-private const val MISSING = "Not on this phone, so the fastest chip it has runs the model"
+private const val MISSING = "本机不支持该硬件，将自动改用最快的可用处理器"
 
-private val ChipChoice.title: String get() = kind?.label ?: "Automatic"
+private val ChipChoice.title: String get() = kind?.label ?: "自动"
 
 private val ChipChoice.subtitle: String
     get() =
         when (this) {
-            ChipChoice.Automatic -> "The fastest chip that can run the model"
-            ChipChoice.Npu -> "The neural processor, built for this kind of work"
-            ChipChoice.Gpu -> "The graphics processor"
-            ChipChoice.Cpu -> "The main processor: slower, but every phone has one"
+            ChipChoice.Automatic -> "自动选择最快的可用处理器"
+            ChipChoice.Npu -> "神经网络处理器，专为 AI 推理设计"
+            ChipChoice.Gpu -> "图形处理器"
+            ChipChoice.Cpu -> "主处理器：速度较慢，但所有设备均支持"
         }

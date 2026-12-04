@@ -2,7 +2,6 @@ package com.suhel.llamabro.demo.ui.models
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
-import androidx.paging.testing.asSnapshot
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.settings.SearchFilters
@@ -23,7 +22,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -116,7 +114,6 @@ internal abstract class ModelsViewModelFixture {
             it.browse.keepAlive(backgroundScope)
             it.search.keepAlive(backgroundScope)
             it.searching.keepAlive(backgroundScope)
-            it.fetching.keepAlive(backgroundScope)
         }
 
     protected fun result(
@@ -156,7 +153,4 @@ internal abstract class ModelsViewModelFixture {
         advanceTimeBy(351)
         runCurrent()
     }
-
-    /** Hugging Face's rows as the page reads them: the Pager's, less the local matches. */
-    protected suspend fun ModelsViewModel.hubRows(): List<String> = hubPages.asSnapshot().map { it.name }
 }

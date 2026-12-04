@@ -58,7 +58,7 @@ class RowDownloadsTest {
             val downloads = downloads()
             downloads.cancel(ModelEntry.downloading(deep, null))
             assertEquals(emptyList<Any>(), library.cancelled)
-            assertEquals("0.3 of 3.4 GB has arrived. Cancelling deletes it.", downloads.question.value?.text)
+            assertEquals("0.3 / 3.4 GB has arrived. Cancelling deletes it.", downloads.question.value?.text)
             downloads.keep()
             assertNull(downloads.question.value)
             downloads.cancel(ModelEntry.downloading(deep, null))

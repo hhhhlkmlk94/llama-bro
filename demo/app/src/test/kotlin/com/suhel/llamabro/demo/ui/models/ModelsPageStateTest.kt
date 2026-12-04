@@ -104,7 +104,6 @@ class ModelsPageStateTest {
             it.browse.keepAlive(backgroundScope)
             it.search.keepAlive(backgroundScope)
             it.searching.keepAlive(backgroundScope)
-            it.fetching.keepAlive(backgroundScope)
         }
 
     /** The repository's threads are real: a first read is awaited in real time while the test dispatcher runs. */

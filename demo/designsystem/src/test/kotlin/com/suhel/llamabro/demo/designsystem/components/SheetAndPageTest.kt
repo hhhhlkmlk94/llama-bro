@@ -330,7 +330,7 @@ class SheetAndPageTest {
     }
 
     private companion object {
-        const val DRAG_HANDLE = "Drag handle"
+        const val DRAG_HANDLE = "拖动手柄"
         const val LINES = 60
         const val SLIDE_MS = 2_000L
     }

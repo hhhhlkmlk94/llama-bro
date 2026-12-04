@@ -32,131 +32,112 @@ import com.suhel.llamabro.demo.designsystem.theme.animationsDisabled
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/**
- * Settings › Appearance › Glass (D152): a slider for every value of the app's glass (the chips', the panels' and the
- * bars'), each saved and applied across the app as it is let go ([onChange]), so the look is tuned by eye; a sample
- * chip and panel float at the bottom ([GlassPreview]) over the sliders as they scroll. Copy values puts them on the
- * clipboard as the Kotlin of [GlassTheme.Default], and Reset forgets them ([onChange] with null). How glass answers a
- * finger (D158) comes first, with its own Reset, since the sample is there to press and drag while it is tuned.
- */
 @Composable
 fun GlassScreen(onChange: (GlassTheme?) -> Unit, onBack: () -> Unit) {
     val glass = LocalGlass.current
     val context = LocalContext.current
     SettingsPage(
-        "Glass",
+        "液态玻璃",
         onBack,
         Modifier.testTag("glass_settings"),
         bottomBar = { BottomBar { GlassPreview() } },
     ) {
-        Notice("Each change applies across the app when you let go, and is kept. Scroll to see it in the glass below.")
+        Notice("松手后立即在全应用生效并自动保存。向下滚动即可在下方预览条中查看效果。")
         if (LocalGlassTier.current == GlassTier.Light) {
             Notice(
-                "This phone draws lighter glass, to keep scrolling smooth: a coarser blur under the bars, which " +
-                    "draw the glass on them (Automatic), or no blur inside chips and panels that draw their own.",
+                "本机采用轻量玻璃渲染以保持滚动流畅：顶/底栏采用轻量模糊（自动），芯片与面板不单独渲染模糊。",
             )
         }
-        Section("Glass on the bars") {
+        Section("栏位玻璃渲染方式") {
             val choices = listOf(null, false, true)
             SegmentedSwitch(
-                listOf("Automatic", "Each its own", "Drawn by the bar"),
+                listOf("自动", "各自独立", "由栏位统一绘制"),
                 choices.indexOf(glass.mergedLens),
                 { onChange(glass.copy(mergedLens = choices[it])) },
                 Modifier.fillMaxWidth().testTag("glass_merged"),
             )
         }
-        // first among the values: the sample at the bottom is right there to press and drag while tuning them (D158)
         Section(
-            "Press: how glass answers a finger",
-            action = "Reset".takeIf { glass.press != GlassPress.Default },
+            "按压交互：玻璃对触控的反馈",
+            action = "重置".takeIf { glass.press != GlassPress.Default },
             onAction = { onChange(glass.copy(press = GlassPress.Default)) },
         ) {
             SectionNote(
                 if (animationsDisabled()) {
-                    "Animations are off on this phone, so pressed glass only lights up: it doesn't swell or move."
+                    "当前系统已关闭动画效果，按压玻璃仅点亮高光，不会膨胀或形变。"
                 } else {
-                    "Press and drag the chip or the panel at the bottom: it swells, lights up under your finger and " +
-                        "stretches after it, then eases back when you let go. Every panel of glass does the same."
+                    "按住并拖动下方的示例按钮或面板：它会轻微膨胀、在指尖处点亮高光并随拖动拉伸，松手后回弹。"
                 },
             )
             GroupedList { pressSliders(glass.press) { onChange(glass.copy(press = it)) } }
         }
-        Section("Chips: icon buttons, the title") {
+        Section("芯片：图标按钮与标题栏") {
             GroupedList { styleSliders("chip", glass.chip) { onChange(glass.copy(chip = it)) } }
         }
-        Section("Panels: the message bar, fields, tabs, FAB") {
+        Section("面板：输入框、选项卡与悬浮按钮") {
             GroupedList { styleSliders("panel", glass.panel) { onChange(glass.copy(panel = it)) } }
         }
-        // a sheet's glass needs a lens and every pass: elsewhere the sheets are plain, and their sliders change nothing
         if (!GlassFillsInstead && LocalGlassTier.current == GlassTier.Full) {
-            Section("Sheets: the panels that rise from the bottom") {
+            Section("底部弹窗面板") {
                 GroupedList { styleSliders("sheet", glass.sheet) { onChange(glass.copy(sheet = it)) } }
             }
         }
-        Section("Bars: the blur under the top and bottom") {
+        Section("顶栏与底栏模糊") {
             GroupedList { barSliders(glass.bar) { onChange(glass.copy(bar = it)) } }
         }
-        Section("Values") {
+        Section("参数值") {
             GroupedList {
                 row {
-                    ListRow("Copy values", subtitle = "As code, to make them the app's defaults", onClick = {
+                    ListRow("复制参数代码", subtitle = "复制为 Kotlin 代码形式的参数配置", onClick = {
                         val clipboard = context.getSystemService(ClipboardManager::class.java)
                         clipboard?.setPrimaryClip(ClipData.newPlainText("Glass", describe(glass)))
                     })
                 }
-                row { ListRow("Reset to defaults", onClick = { onChange(null) }) }
+                row { ListRow("恢复默认设置", onClick = { onChange(null) }) }
             }
         }
     }
 }
 
-/** Sliders for a chip's or a panel's [style], keyed by [kind]. */
 private fun GroupScope.styleSliders(kind: String, style: GlassStyle, onChange: (GlassStyle) -> Unit) {
-    dp("$kind-bezel", "Edge width", style.bezel, MAX_EDGE) { onChange(style.copy(bezel = it)) }
-    dp("$kind-refraction", "Refraction", style.refraction, MAX_BEND) { onChange(style.copy(refraction = it)) }
-    share("$kind-dispersion", "Colour split", style.dispersion, MAX_SPLIT) { onChange(style.copy(dispersion = it)) }
-    dp("$kind-blur", "Blur", style.blur, MAX_BLUR) { onChange(style.copy(blur = it)) }
-    share("$kind-veil", "Tint", style.veil) { onChange(style.copy(veil = it)) }
-    share("$kind-dome", "Domed middle", style.dome) { onChange(style.copy(dome = it)) }
-    share("$kind-vibrancy", "Vibrancy", style.vibrancy) { onChange(style.copy(vibrancy = it)) }
-    share("$kind-rim-light", "Rim light", style.rimLight) { onChange(style.copy(rimLight = it)) }
-    dp("$kind-rim", "Rim width", style.rim, MAX_RIM, step = HALF) { onChange(style.copy(rim = it)) }
-    // the fill drawn where a lens can't be: only a phone that draws it gets its slider
+    dp("$kind-bezel", "边缘宽度", style.bezel, MAX_EDGE) { onChange(style.copy(bezel = it)) }
+    dp("$kind-refraction", "折射强度", style.refraction, MAX_BEND) { onChange(style.copy(refraction = it)) }
+    share("$kind-dispersion", "色散程度", style.dispersion, MAX_SPLIT) { onChange(style.copy(dispersion = it)) }
+    dp("$kind-blur", "模糊半径", style.blur, MAX_BLUR) { onChange(style.copy(blur = it)) }
+    share("$kind-veil", "背景遮罩浓度", style.veil) { onChange(style.copy(veil = it)) }
+    share("$kind-dome", "中心凸起感", style.dome) { onChange(style.copy(dome = it)) }
+    share("$kind-vibrancy", "色彩鲜艳度", style.vibrancy) { onChange(style.copy(vibrancy = it)) }
+    share("$kind-rim-light", "边缘高光强度", style.rimLight) { onChange(style.copy(rimLight = it)) }
+    dp("$kind-rim", "高光边宽", style.rim, MAX_RIM, step = HALF) { onChange(style.copy(rim = it)) }
     if (GlassFillsInstead) {
-        share("$kind-bare", "Fill without a lens", style.bareVeil) {
+        share("$kind-bare", "无透镜时填充浓度", style.bareVeil) {
             onChange(style.copy(bareVeil = it))
         }
     }
 }
 
-/** Sliders for the bars' [bar] glass. */
 private fun GroupScope.barSliders(bar: BarGlass, onChange: (BarGlass) -> Unit) {
-    dp("bar-blur", "Blur", bar.blur, MAX_BAR_BLUR) { onChange(bar.copy(blur = it)) }
-    dp("bar-dispersion", "Colour split", bar.dispersion, MAX_BAR_SPLIT) { onChange(bar.copy(dispersion = it)) }
-    share("bar-veil", "Tint", bar.veil) { onChange(bar.copy(veil = it)) }
-    if (BarsVeilInstead) share("bar-bare", "Tint without blur", bar.bareVeil) { onChange(bar.copy(bareVeil = it)) }
-    dp("bar-fade", "Reach past the bar", bar.fade, MAX_FADE) { onChange(bar.copy(fade = it)) }
-    share("bar-hold", "Full blur over", bar.hold) { onChange(bar.copy(hold = it)) }
-    share("bar-softness", "Fade softness", bar.softness) { onChange(bar.copy(softness = it)) }
+    dp("bar-blur", "模糊半径", bar.blur, MAX_BAR_BLUR) { onChange(bar.copy(blur = it)) }
+    dp("bar-dispersion", "色散程度", bar.dispersion, MAX_BAR_SPLIT) { onChange(bar.copy(dispersion = it)) }
+    share("bar-veil", "遮罩浓度", bar.veil) { onChange(bar.copy(veil = it)) }
+    if (BarsVeilInstead) share("bar-bare", "无模糊时遮罩浓度", bar.bareVeil) { onChange(bar.copy(bareVeil = it)) }
+    dp("bar-fade", "渐变过渡宽度", bar.fade, MAX_FADE) { onChange(bar.copy(fade = it)) }
+    share("bar-hold", "完全模糊占比", bar.hold) { onChange(bar.copy(hold = it)) }
+    share("bar-softness", "渐变柔和度", bar.softness) { onChange(bar.copy(softness = it)) }
 }
 
-/**
- * Sliders for how pressed glass answers ([press], D158): the swell as the share it grows by, so 0 is none and the
- * slider's travel is all in the range worth trying.
- */
 private fun GroupScope.pressSliders(press: GlassPress, onChange: (GlassPress) -> Unit) {
-    share("press-swell", "Swell", press.swell - 1f, MAX_SWELL) { onChange(press.copy(swell = 1f + it)) }
-    share("press-light", "Light at the finger", press.light) { onChange(press.copy(light = it)) }
-    dp("press-reach", "Light's reach", press.reach, MAX_REACH) { onChange(press.copy(reach = it)) }
-    share("press-bend", "Extra refraction", press.bend, MAX_PRESS_BEND) { onChange(press.copy(bend = it)) }
-    dp("press-pull", "Pull when dragged", press.pull, MAX_PULL) { onChange(press.copy(pull = it)) }
-    share("press-stretch", "Stretch when dragged", press.stretch, MAX_STRETCH) { onChange(press.copy(stretch = it)) }
-    dp("press-resistance", "Drag for half the stretch", press.resistance, MAX_RESISTANCE) {
+    share("press-swell", "膨胀幅度", press.swell - 1f, MAX_SWELL) { onChange(press.copy(swell = 1f + it)) }
+    share("press-light", "指尖高光亮度", press.light) { onChange(press.copy(light = it)) }
+    dp("press-reach", "高光扩散半径", press.reach, MAX_REACH) { onChange(press.copy(reach = it)) }
+    share("press-bend", "额外折射", press.bend, MAX_PRESS_BEND) { onChange(press.copy(bend = it)) }
+    dp("press-pull", "拖动跟随位移", press.pull, MAX_PULL) { onChange(press.copy(pull = it)) }
+    share("press-stretch", "拖动拉伸幅度", press.stretch, MAX_STRETCH) { onChange(press.copy(stretch = it)) }
+    dp("press-resistance", "半拉伸所需拖动距离", press.resistance, MAX_RESISTANCE) {
         onChange(press.copy(resistance = it))
     }
 }
 
-/** A length from 0 to [max] in steps of [step] dp. */
 private fun GroupScope.dp(
     key: String,
     title: String,
@@ -168,7 +149,6 @@ private fun GroupScope.dp(
     slider(key, title, value.value, max, step, { "${trim(it)} dp" }) { onChange(it.dp) }
 }
 
-/** A share from 0 to [max] (1 unless said) in hundredths. */
 private fun GroupScope.share(
     key: String,
     title: String,
@@ -203,7 +183,6 @@ private fun GroupScope.slider(
 
 private fun trim(value: Float): String = if (value % 1f == 0f) value.roundToInt().toString() else value.toString()
 
-/** The glass as the Kotlin of [GlassTheme.Default]'s values, to paste into it. */
 internal fun describe(glass: GlassTheme): String {
     fun style(s: GlassStyle) =
         "GlassStyle(bezel = ${trim(s.bezel.value)}.dp, refraction = ${trim(s.refraction.value)}.dp, " +
@@ -232,8 +211,6 @@ private const val MAX_RIM = 4f
 private const val MAX_BAR_BLUR = 48f
 private const val MAX_BAR_SPLIT = 20f
 private const val MAX_FADE = 64f
-
-// past a quarter, swollen glass crowds what sits beside it: it draws past its bounds (D158)
 private const val MAX_SWELL = 0.25f
 private const val MAX_PULL = 16f
 private const val MAX_RESISTANCE = 160f

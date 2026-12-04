@@ -9,11 +9,10 @@ import com.suhel.llamabro.demo.models.FitLabel
 import com.suhel.llamabro.demo.ui.preview.DemoPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame
 
-internal const val WHATS_A_MODEL_TITLE = "What's a model?"
+internal const val WHATS_A_MODEL_TITLE = "什么是模型？"
 internal const val WHATS_A_MODEL_TEXT =
-    "A model is the mind that answers you. It's a file that lives on this phone, so what you say stays here.\n\n" +
-        "Bigger ones think better but need more room and take longer to answer. The marks on each model say how it " +
-        "runs here:"
+    "模型就是为您回答问题的大脑。它是一个保存在本机的 GGUF 文件，所有对话都完全留在手机本地。\n\n" +
+        "通常参数越大的模型思考能力越强，但也需要更多内存和更长的响应时间。模型旁边的图标表示它在本机上的适配情况："
 
 /** The five fit symbols in their order, each with the words the card's header says (models-page design §6). */
 internal val fitKey: List<Pair<FitLevel, String>> =
@@ -28,7 +27,7 @@ fun WhatsAModelDialog(onDismiss: () -> Unit) {
     DemoDialog(
         title = WHATS_A_MODEL_TITLE,
         text = WHATS_A_MODEL_TEXT,
-        confirmLabel = "Got it",
+        confirmLabel = "知道了",
         onConfirm = onDismiss,
         onDismiss = onDismiss,
     ) {
@@ -40,6 +39,6 @@ fun WhatsAModelDialog(onDismiss: () -> Unit) {
 @Composable
 internal fun WhatsAModelPreview() {
     PreviewFrame {
-        DialogCard(WHATS_A_MODEL_TITLE, WHATS_A_MODEL_TEXT, "Got it", {}, {}) { FitKey(fitKey) }
+        DialogCard(WHATS_A_MODEL_TITLE, WHATS_A_MODEL_TEXT, "知道了", {}, {}) { FitKey(fitKey) }
     }
 }

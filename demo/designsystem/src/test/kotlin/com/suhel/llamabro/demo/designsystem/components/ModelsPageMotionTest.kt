@@ -169,7 +169,7 @@ class ModelsPageMotionTest {
         rule.mainClock.autoAdvance = false
         view = DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.05f, "0.2 of 3.4 GB · 8 min left")
         frames(2)
-        assertEquals(1, count("Waiting · Q4_K_M"))
+        assertEquals(1, count("等待中 · Q4_K_M"))
         assertEquals(0f, ringAmount(), 0f)
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
@@ -178,7 +178,7 @@ class ModelsPageMotionTest {
 
     private fun ringAmount(): Float =
         rule
-            .onNodeWithContentDescription("Pause", useUnmergedTree = true)
+            .onNodeWithContentDescription("暂停", useUnmergedTree = true)
             .fetchSemanticsNode()
             .let { node ->
                 node.children
@@ -197,7 +197,7 @@ class ModelsPageMotionTest {
                 DownloadPanel(view, {}, {}, compact = true)
             }
         }
-        for (text in listOf("Stopped · Q4_K_M", view.detail)) {
+        for (text in listOf("已停止 · Q4_K_M", view.detail)) {
             val layout = rule.onNodeWithText(text).layout()
             assertFalse("\"$text\" is cut at 2x", layout.hasVisualOverflow)
             assertFalse("\"$text\" ellipsised", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
@@ -230,9 +230,9 @@ class ModelsPageMotionTest {
     fun theSearchFieldClearsWithItsCross() {
         var text by mutableStateOf("gem")
         show { SearchField(text, { text = it }, "Search models") }
-        rule.onNodeWithContentDescription("Clear").performClick()
+        rule.onNodeWithContentDescription("清除").performClick()
         assertEquals("", text)
-        rule.onNodeWithContentDescription("Clear").assertDoesNotExistCompat()
+        rule.onNodeWithContentDescription("清除").assertDoesNotExistCompat()
     }
 
     private fun SemanticsNodeInteraction.assertDoesNotExistCompat() =

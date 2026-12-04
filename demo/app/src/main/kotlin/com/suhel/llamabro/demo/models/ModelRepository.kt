@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.models
 
+import android.net.Uri
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.db.HubCacheDao
 import com.suhel.llamabro.demo.models.DownloadFailure.Kind
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
@@ -81,6 +83,16 @@ interface ModelLibrary {
 
     /** Deletes [model] from the phone; false when its download's work couldn't be told to stop. */
     suspend fun remove(model: HfModel): Boolean
+
+    val importProgress: Flow<ImportProgress?> get() = flowOf(null)
+
+    fun localMeta(model: HfModel): LocalModelMeta? = null
+
+    suspend fun importModel(uri: Uri): LocalModelMeta = error("Local import not supported")
+
+    suspend fun importMmproj(model: HfModel, uri: Uri): LocalModelMeta = error("Local import not supported")
+
+    suspend fun removeMmproj(model: HfModel): LocalModelMeta? = null
 }
 
 /**
@@ -102,6 +114,8 @@ class ModelRepository(
     private val installed: suspend () -> List<CachedModel> = { hub.installed() },
     /** Where a download's [DownloadRecord] is kept; without it (a test that doesn't care) nothing is recorded. */
     private val recordsDao: HubCacheDao? = null,
+    /** Locally imported GGUF models, merged into [library] alongside any cached models. */
+    private val localModels: LocalModelStore? = null,
 ) : ModelLibrary {
     // external event: a model arrived or went; a counter, since the cache can't be observed
     private val changes = MutableStateFlow(0)
@@ -114,8 +128,44 @@ class ModelRepository(
      */
     private val scan: StateFlow<Scan?> =
         changes
-            .map { version -> Scan(version, installed()) }
+            .map { version -> Scan(version, allInstalled()) }
             .stateIn(scope, SharingStarted.Eagerly, null)
+
+    override val importProgress: Flow<ImportProgress?> = localModels?.importProgress ?: flowOf(null)
+
+    override fun localMeta(model: HfModel): LocalModelMeta? = localModels?.metaOf(model)
+
+    override suspend fun importModel(uri: Uri): LocalModelMeta {
+        val store = checkNotNull(localModels) { "Local import is not configured" }
+        val meta = store.importModel(uri, asEmbedder = false)
+        val key = meta.hfModel()
+        store.senses(key)?.let { settings.setSenses(key.toString(), it, ifUnknown = false) }
+        changed()
+        return meta
+    }
+
+    override suspend fun importMmproj(model: HfModel, uri: Uri): LocalModelMeta {
+        val store = checkNotNull(localModels) { "Local import is not configured" }
+        val meta = store.importMmproj(model, uri)
+        store.senses(model)?.let { settings.setSenses(model.toString(), it, ifUnknown = false) }
+        changed()
+        return meta
+    }
+
+    override suspend fun removeMmproj(model: HfModel): LocalModelMeta? {
+        val store = localModels ?: return null
+        val meta = store.removeMmproj(model)
+        store.senses(model)?.let { settings.setSenses(model.toString(), it, ifUnknown = false) }
+        changed()
+        return meta
+    }
+
+    private suspend fun allInstalled(): List<CachedModel> = installed()
+
+    private val localAllMeta: Flow<List<LocalModelMeta>> =
+        localModels?.let { store ->
+            combine(store.models, store.embedder) { list, embedder -> list + listOfNotNull(embedder) }
+        } ?: flowOf(emptyList())
 
     override val library: Flow<List<LibraryModel>> =
         combine(
@@ -126,9 +176,22 @@ class ModelRepository(
             settings.settings.map { it.defaultModel }.distinctUntilChanged(),
             lastUsed.distinctUntilChanged(),
             settings.modelSenses.distinctUntilChanged(),
-        ) { (scanned, listings), defaultKey, used, headers ->
-            scanned.entries
-                .map { entry ->
+            localAllMeta,
+        ) { (scanned, listings), defaultKey, used, headers, localList ->
+            val localRows =
+                localList.map { local ->
+                    LibraryModel(
+                        key = local.hfModel(),
+                        name = local.name,
+                        sizeBytes = local.sizeBytes,
+                        lastUsed = used[local.key],
+                        isDefault = local.key == defaultKey,
+                        readerBytes = local.mmprojBytes,
+                        chats = !local.isEmbedder && local.hasChatTemplate,
+                    )
+                }
+            val hubRows =
+                scanned.entries.map { entry ->
                     LibraryModel(
                         key = entry.model,
                         name = Names.of(entry.model),
@@ -138,7 +201,10 @@ class ModelRepository(
                         readerBytes = readerOf(entry.model, listings),
                         chats = isChatModel(entry.model, headers[entry.model.toString()]),
                     )
-                }.sortedWith(compareByDescending<LibraryModel> { it.lastUsed ?: 0L }.thenBy { it.name })
+                }
+            (localRows + hubRows)
+                .distinctBy { it.key.toString() }
+                .sortedWith(compareByDescending<LibraryModel> { it.lastUsed ?: 0L }.thenBy { it.name })
         }.distinctUntilChanged()
 
     /**
@@ -421,6 +487,13 @@ class ModelRepository(
         }
 
     init {
+        localModels?.let { store ->
+            scope.launch {
+                combine(store.models, store.embedder) { _, _ -> }
+                    .drop(1)
+                    .collect { changed() }
+            }
+        }
         // the worker tells no one when it ends; the hub's state does, in this process: a download started here that
         // completes puts its model in the library (a worker that ends while the app is gone is found by the next scan)
         scope.launch {
@@ -473,7 +546,10 @@ class ModelRepository(
     private val deletions = Mutex()
 
     private suspend fun delete(model: HfModel) {
-        deletions.withLock { hub.delete(model) }
+        deletions.withLock {
+            localModels?.delete(model)
+            hub.delete(model)
+        }
     }
 
     /** After the work is told to stop, a running transfer takes a moment to let go of its files. */

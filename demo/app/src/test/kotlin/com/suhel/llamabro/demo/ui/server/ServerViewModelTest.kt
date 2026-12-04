@@ -191,12 +191,12 @@ class ServerViewModelTest {
         assertEquals("16.5 tok/s", page.speed)
         assertEquals(
             listOf(
-                LogRow("POST /v1/messages", "12:04:51 · 192.168.1.12 · 1,912 in / 233 out · 14.1 s", "200"),
-                LogRow("/v1/models", "12:04:50 · 192.168.1.12 · turned away", "401"),
+                LogRow("POST /v1/messages", "12:04:51 · 192.168.1.12 · 输入 1,912 / 输出 233 · 14.1 秒", "200"),
+                LogRow("/v1/models", "12:04:50 · 192.168.1.12 · 已拒绝", "401"),
             ),
             page.log,
         )
-        assertEquals("Lightly throttled · 62% of the way to heavy throttling", page.heat)
+        assertEquals("轻度降频 · 距离重度降频已达 62%", page.heat)
         assertTrue(page.charging)
         assertEquals(ConnectTool.entries, page.snippets.map { it.tool })
     }
@@ -228,7 +228,7 @@ class ServerViewModelTest {
         val vm = viewModel()
         serving()
         thermal.value = Thermal(status = 0, headroom = null)
-        assertEquals("Not throttled", (vm.page() as ServerPage.Serving).heat)
+        assertEquals("未降频", (vm.page() as ServerPage.Serving).heat)
         thermal.value = null
         assertNull((vm.page() as ServerPage.Serving).heat)
     }
@@ -290,7 +290,7 @@ class ServerViewModelTest {
         server.busy.value = 1
         val page = vm.page() as ServerPage.Serving
         assertEquals(1, page.busy)
-        assertEquals("1 of 2 busy", ServerFormat.busy(page.busy, page.slots))
+        assertEquals("1 / 2 忙碌", ServerFormat.busy(page.busy, page.slots))
     }
 
     @Test fun revealResetsWhenServingStops() {
@@ -333,8 +333,8 @@ class ServerViewModelTest {
             )
         val docked = vm.docked.keepAlive(background).value as Docked.Showing
         assertEquals("16.5", docked.speed)
-        assertEquals("1 of 2", docked.busy)
-        assertEquals("Light", docked.temperature)
+        assertEquals("1 / 2", docked.busy)
+        assertEquals("微热", docked.temperature)
         assertEquals("POST /v1/messages · 200 · 12:04:51", docked.last)
         assertEquals("http://192.168.1.20:8080", docked.url)
     }
@@ -346,7 +346,7 @@ class ServerViewModelTest {
         addresses.value = emptyList()
         val docked = vm.docked.keepAlive(background).value as Docked.Showing
         assertEquals("—", docked.speed)
-        assertEquals("0 of 2", docked.busy)
+        assertEquals("0 / 2", docked.busy)
         assertNull(docked.temperature)
         assertNull(docked.last)
         assertNull(docked.url)

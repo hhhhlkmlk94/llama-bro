@@ -288,7 +288,7 @@ class VoiceConversation(
                 throw e
             } catch (expected: LlamaBroException) {
                 lease.release()
-                limit.value = Limit("$name couldn't start talking. Try again.", LimitAction.Retry, "Retry")
+                limit.value = Limit("$name 无法开启语音对话，请重试。", LimitAction.Retry, "重试")
                 return false
             }
         held = lease
@@ -377,7 +377,7 @@ class VoiceConversation(
      */
     private suspend fun onError(event: VoiceEvent.Error) {
         if (event.type in QUIET_ERRORS) return
-        limit.value = Limit("$name couldn't answer that. Try again.", LimitAction.Retry, "Retry")
+        limit.value = Limit("$name 无法回答该问题，请重试。", LimitAction.Retry, "重试")
         _ui.update { if (it.phase == VoiceStage.Thinking) it.copy(phase = VoiceStage.Ready) else it }
         listenAgain()
     }
@@ -511,7 +511,7 @@ class VoiceConversation(
                 )
             }
         } catch (expected: IOException) {
-            limit.value = Limit("This turn couldn't be kept in the chat. Free some space.", LimitAction.Retry, "Got it")
+            limit.value = Limit("无法保存本轮对话记录，请清理存储空间。", LimitAction.Retry, "知道了")
             null
         }
 

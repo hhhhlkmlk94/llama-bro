@@ -14,5 +14,5 @@ class ModelNotifications : DownloadNotifications() {
     override fun displayName(model: HfModel): String = Names.of(model)
 
     override fun downloading(context: Context, download: RunningDownload): Notification =
-        downloadingBuilder(context, download).setContentTitle("Downloading ${Names.of(download.model)}").build()
+        downloadingBuilder(context, download).setContentTitle("正在处理 ${Names.of(download.model)}").build()
 }

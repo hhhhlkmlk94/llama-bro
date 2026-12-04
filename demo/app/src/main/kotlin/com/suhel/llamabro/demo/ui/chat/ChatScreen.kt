@@ -512,7 +512,7 @@ private fun ReplyDetailsSheet(position: Int, rows: List<ChatItem>, onDismiss: ()
 /** The details of one reply: what ran it and what was measured, one row each. */
 @Composable
 fun ReplyDetailsContent(details: List<ReplyDetail>) {
-    Section("Reply details", Modifier.testTag("reply_details")) {
+    Section("回复详情", Modifier.testTag("reply_details")) {
         GroupedList {
             details.forEach { d -> row { ListRow(d.label, trailing = d.value) } }
         }
@@ -536,18 +536,18 @@ fun MessageMenuContent(
     onDone: () -> Unit,
 ) {
     GroupedList(Modifier.testTag("message_menu")) {
-        row { ListRow("Copy", leading = DemoIcons.Copy, onClick = { actions.copy(text).also { onDone() } }) }
+        row { ListRow("复制", leading = DemoIcons.Copy, onClick = { actions.copy(text).also { onDone() } }) }
         if (isReply) {
-            row { ListRow("Share", leading = DemoIcons.Share, onClick = { actions.share(position).also { onDone() } }) }
+            row { ListRow("分享", leading = DemoIcons.Share, onClick = { actions.share(position).also { onDone() } }) }
             row {
                 ListRow(
-                    "Regenerate",
+                    "重新生成",
                     leading = DemoIcons.Regenerate,
                     onClick = { actions.regenerate(position).also { onDone() } },
                 )
             }
         } else {
-            row { ListRow("Edit", leading = DemoIcons.Edit, onClick = { actions.edit(position).also { onDone() } }) }
+            row { ListRow("编辑", leading = DemoIcons.Edit, onClick = { actions.edit(position).also { onDone() } }) }
         }
     }
 }

@@ -27,10 +27,8 @@ import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.hub.HfModel
 import kotlin.math.roundToInt
 
-/** A model in Settings › Inference: its name and how many of its values differ from its card's. */
 data class SamplingModelRow(val key: HfModel, val name: String, val changed: Int)
 
-/** Rows for the library's models, in the library's order. */
 fun samplingRows(library: List<LibraryModel>, changed: Map<String, Int>): List<SamplingModelRow> =
     library.map { SamplingModelRow(it.key, it.name, changed[it.key.toString()] ?: 0) }
 
@@ -48,10 +46,6 @@ fun InferenceScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpen: (H
     )
 }
 
-/**
- * What Settings › Inference shows: the context length chosen and the line under it ([contextLine]: when a model
- * loaded at another length reloads, null when nothing changes), the reply length, and each model on the phone.
- */
 data class InferenceState(
     val context: ContextChoice,
     val contextLine: String?,
@@ -59,11 +53,6 @@ data class InferenceState(
     val rows: List<SamplingModelRow>,
 )
 
-/**
- * Settings › Inference (D157, amending D60 and D59): what the model reads and writes. The context length (D78), the
- * reply length, both for every model and chat, then each model on the phone, opening its values (D60). A model's
- * values start from its model card's recommendations; a chat can change them again for itself.
- */
 @Composable
 fun InferenceContent(
     state: InferenceState,
@@ -72,12 +61,12 @@ fun InferenceContent(
     onOpen: (HfModel) -> Unit,
     onBack: () -> Unit,
 ) {
-    SettingsPage("Inference", onBack, Modifier.testTag("inference_settings")) {
-        Section("Context length") { ContextLength(state, onContext) }
-        Section("Reply length") { ReplyLengthList(state.length, onLength) }
-        Section("Models on this phone") {
+    SettingsPage("推理参数", onBack, Modifier.testTag("inference_settings")) {
+        Section("上下文长度") { ContextLength(state, onContext) }
+        Section("回复长度") { ReplyLengthList(state.length, onLength) }
+        Section("本机模型") {
             GroupedList {
-                if (state.rows.isEmpty()) row { ListRow("No models yet", subtitle = "Get a model to set its values") }
+                if (state.rows.isEmpty()) row { ListRow("暂无模型", subtitle = "请先导入本地模型再调整参数") }
                 for (r in state.rows) {
                     row(key = r.key) {
                         ListRow(
@@ -93,11 +82,6 @@ fun InferenceContent(
     }
 }
 
-/**
- * How much of the chat the model sees at once: Automatic, or a ceiling the SDK still fits to memory (down to 4k, so a
- * load never fails for it), then when a model loaded at another length reloads. A change reloads the model, as a chip
- * change does (D72).
- */
 @Composable
 private fun ContextLength(state: InferenceState, onContext: (ContextChoice) -> Unit) {
     GroupedList(Modifier.testTag("context_length")) {
@@ -117,10 +101,6 @@ private fun ContextLength(state: InferenceState, onContext: (ContextChoice) -> U
     SectionNote(RELOAD_NOTE)
 }
 
-/**
- * The reply's length limit, thinking and answer together: Automatic follows the Think level (D60); a reply that reaches
- * the limit stops, and Continue goes on.
- */
 @Composable
 private fun ReplyLengthList(chosen: ReplyLength, onLength: (ReplyLength) -> Unit) {
     GroupedList(Modifier.testTag("reply_length")) {
@@ -138,46 +118,42 @@ private fun ReplyLengthList(chosen: ReplyLength, onLength: (ReplyLength) -> Unit
     SectionNote(LENGTH_NOTE)
 }
 
-private val ContextChoice.title: String get() = tokens?.let(::kTokens) ?: "Automatic"
+private val ContextChoice.title: String get() = tokens?.let(::kTokens) ?: "自动"
 
 private const val CONTEXT_NOTE =
-    "How much of the chat the model sees at once. Each size is the most it gets: with less memory free, it gets " +
-        "less, down to 4k."
+    "决定模型单次能记住多少对话内容。数值为上限值：当手机可用内存不足时会自动向下适配，最低为 4k。"
 
 private val ContextChoice.subtitle: String
     get() =
         when (this) {
-            ContextChoice.Automatic -> "The most that fits in memory, up to 16k"
-            ContextChoice.UpTo4k -> "About 3,000 words; the least memory"
-            ContextChoice.UpTo8k -> "About 6,000 words"
-            ContextChoice.UpTo16k -> "About 12,000 words"
-            ContextChoice.UpTo32k -> "About 24,000 words, for long documents; the most memory"
+            ContextChoice.Automatic -> "按可用内存自动取最大值（最高 16k）"
+            ContextChoice.UpTo4k -> "约 3,000 词；内存占用最低"
+            ContextChoice.UpTo8k -> "约 6,000 词"
+            ContextChoice.UpTo16k -> "约 12,000 词"
+            ContextChoice.UpTo32k -> "约 24,000 词，适合长文档；内存占用最高"
         }
 
-/** Said under a choice whose change reloads the model: the context length, the chip. */
-internal const val RELOAD_NOTE = "Changing it reloads the model."
+internal const val RELOAD_NOTE = "更改后将重新加载模型。"
 
 private const val LENGTH_NOTE =
-    "For every model and chat. A reply that reaches its length stops, and Continue goes on, unless the chat has " +
-        "filled the context."
+    "对所有模型与对话生效。达到长度上限的回复会暂停，您可以点击「继续」接着生成，除非上下文已满。"
 
 private val ReplyLength.title: String
     get() =
         when (this) {
-            ReplyLength.Automatic -> "Automatic"
-            ReplyLength.Short -> "Short"
-            ReplyLength.Long -> "Long"
-            ReplyLength.NoLimit -> "No limit"
+            ReplyLength.Automatic -> "自动"
+            ReplyLength.Short -> "简短"
+            ReplyLength.Long -> "较长"
+            ReplyLength.NoLimit -> "不限制"
         }
 
-// in words like the context length (Fit.WORDS_PER_TOKEN): 1,024 and 8,192 tokens
 private val ReplyLength.subtitle: String
     get() =
         when (this) {
-            ReplyLength.Automatic -> "Set by the Think level: longer when it thinks more"
-            ReplyLength.Short -> "About 750 words, thinking included"
-            ReplyLength.Long -> "About 6,000 words, thinking included"
-            ReplyLength.NoLimit -> "Until the model stops or the context is full"
+            ReplyLength.Automatic -> "随思考深度自动调整：思考越深限制越宽"
+            ReplyLength.Short -> "约 750 词（含思考过程）"
+            ReplyLength.Long -> "约 6,000 词（含思考过程）"
+            ReplyLength.NoLimit -> "直到模型主动结束或达到上下文上限"
         }
 
 @Composable
@@ -201,10 +177,6 @@ fun InferenceModelScreen(viewModel: SettingsViewModel, key: HfModel, onBack: () 
     }
 }
 
-/**
- * One model's values: a slider for each, saying whether it is the model's default or changed. When the card
- * recommends other values with thinking on, a switch shows either set; a change applies to both.
- */
 @Composable
 fun InferenceModelContent(
     name: String,
@@ -218,18 +190,17 @@ fun InferenceModelContent(
     val twoModes = card != null && card.thinking != card.answering
     SettingsPage(name, onBack, Modifier.testTag("inference_model")) {
         if (twoModes) {
-            Section("Recommended values for") {
-                SegmentedSwitch(listOf("Thinking", "Not thinking"), if (thinks) 0 else 1, { thinks = it == 0 })
+            Section("推荐参数模式") {
+                SegmentedSwitch(listOf("开启思考", "关闭思考"), if (thinks) 0 else 1, { thinks = it == 0 })
             }
         }
-        Section("Values") {
+        Section("参数值") {
             GroupedList { samplingSliders(layers.resolve(thinks), ::modelNote, onChange) }
         }
-        if (!layers.model.isEmpty) QuietButton("Reset to the model's defaults", onReset)
+        if (!layers.model.isEmpty) QuietButton("恢复模型默认值", onReset)
     }
 }
 
-/** Sliders for every knob, each with its value's [note]: the rows of a [GroupedList]. */
 fun GroupScope.samplingSliders(
     values: Map<Knob, KnobValue>,
     note: (KnobSource) -> String,
@@ -251,17 +222,15 @@ fun GroupScope.samplingSliders(
     }
 }
 
-/** On a model's page: a value is the card's, llama.cpp's, or changed for the model. */
 fun modelNote(source: KnobSource): String =
     when (source) {
-        KnobSource.Chat, KnobSource.Model -> "Changed"
-        KnobSource.Card -> "Model default"
-        KnobSource.Server -> "llama.cpp default"
+        KnobSource.Chat, KnobSource.Model -> "已修改"
+        KnobSource.Card -> "模型默认值"
+        KnobSource.Server -> "llama.cpp 默认值"
     }
 
 private fun changedLine(changed: Int): String =
     when (changed) {
-        0 -> "Model defaults"
-        1 -> "1 value changed"
-        else -> "$changed values changed"
+        0 -> "模型默认值"
+        else -> "已修改 $changed 项"
     }

@@ -31,11 +31,11 @@ val chatListRoutes = listOf(Routes.CHATS, Routes.models(), Routes.LIBRARY, Route
 /** The Chat list layout's bottom tabs. */
 val ChatListTabs =
     listOf(
-        BottomTab("Chats", DemoIcons.Chats),
-        BottomTab("Models", DemoIcons.Models),
-        BottomTab("Library", DemoIcons.Library),
-        BottomTab("Server", DemoIcons.Serve),
-        BottomTab("Settings", DemoIcons.Settings),
+        BottomTab("对话", DemoIcons.Chats),
+        BottomTab("模型", DemoIcons.Models),
+        BottomTab("知识库", DemoIcons.Library),
+        BottomTab("服务", DemoIcons.Serve),
+        BottomTab("设置", DemoIcons.Settings),
     )
 
 /**
@@ -87,15 +87,15 @@ fun ChatListContent(
     modifier: Modifier = Modifier,
 ) {
     ListHomeScreen(
-        topBar = { TopBar(title = { TopBarTitle("Chats") }) },
+        topBar = { TopBar(title = { TopBarTitle("对话") }) },
         header = {
-            SearchField(search, onSearch, "Search chats", Modifier.fillMaxWidth())
+            SearchField(search, onSearch, "搜索对话", Modifier.fillMaxWidth())
             if (chats.isEmpty()) {
-                Notice(if (search.isBlank()) "No chats yet. Start one." else "No chats match.")
+                Notice(if (search.isBlank()) "还没有对话，开始聊天吧。" else "没有匹配的对话。")
             }
         },
         modifier = modifier,
-        fab = { DemoFab("New chat", DemoIcons.NewChat, onNewChat) },
+        fab = { DemoFab("新建对话", DemoIcons.NewChat, onNewChat) },
     ) { bars ->
         LazyColumn(Modifier.fillMaxSize().testTag("chat_list"), contentPadding = bars) {
             items(chats, key = { it.id }, contentType = { "chat" }) { chat ->

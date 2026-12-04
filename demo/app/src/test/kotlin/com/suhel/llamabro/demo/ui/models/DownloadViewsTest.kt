@@ -20,7 +20,7 @@ class DownloadViewsTest {
                 DownloadStage.Downloading,
                 "Q4_K_M",
                 900_000_000f / 3_400_000_000f,
-                "0.9 of 3.4 GB · 4 min left",
+                "0.9 / 3.4 GB · 剩余 4 分钟",
             ),
             view,
         )
@@ -29,7 +29,7 @@ class DownloadViewsTest {
     @Test fun theRecordsTotalStandsInWhileTheHubHasNone() {
         // after a restart the hub knows a partial with no total yet; the row still says "of 3.4 GB"
         val view = DownloadViews.of(key, DownloadStatus.Partial(0, 0), recordBytes = 3_400_000_000)
-        assertEquals(DownloadView(DownloadStage.Paused, "Q4_K_M", 0f, "0.0 of 3.4 GB"), view)
+        assertEquals(DownloadView(DownloadStage.Paused, "Q4_K_M", 0f, "0.0 / 3.4 GB"), view)
     }
 
     @Test fun theChosenSizeWinsOverTheHubsTotal() {
@@ -40,21 +40,21 @@ class DownloadViewsTest {
                 DownloadStatus.Downloading(1_000_000_000, 3_600_000_000, null, null),
                 3_400_000_000,
             )
-        assertEquals("1.0 of 3.4 GB", view?.detail)
+        assertEquals("1.0 / 3.4 GB", view?.detail)
         assertEquals(3_400_000_000, DownloadViews.totalOf(DownloadStatus.Partial(0, 3_600_000_000), 3_400_000_000))
         assertEquals(3_600_000_000, DownloadViews.totalOf(DownloadStatus.Partial(0, 3_600_000_000), null))
     }
 
     @Test fun aWaitingDownloadNamesTheOneAhead() {
-        assertEquals("after Gemma 3 4B", DownloadViews.of(key, DownloadStatus.Absent, null, "Gemma 3 4B")?.detail)
-        assertEquals("Waiting to start", DownloadViews.of(key, DownloadStatus.Absent, null)?.detail)
+        assertEquals("排在 Gemma 3 4B 之后", DownloadViews.of(key, DownloadStatus.Absent, null, "Gemma 3 4B")?.detail)
+        assertEquals("等待开始", DownloadViews.of(key, DownloadStatus.Absent, null)?.detail)
     }
 
     @Test fun aStoppedDownloadSaysWhy() {
         val failed = DownloadStatus.Failed(DownloadFailure(DownloadFailure.Kind.Unauthorized, retryable = false))
         val view = DownloadViews.of(key, failed, 3_400_000_000)
         assertEquals(DownloadStage.Stopped, view?.stage)
-        assertEquals("This model needs a Hugging Face token.", view?.detail)
+        assertEquals("没有访问该文件的权限。", view?.detail)
     }
 
     @Test fun aModelOnThePhoneHasNoPanel() {
@@ -63,6 +63,6 @@ class DownloadViewsTest {
 
     @Test fun underAGigabyteTheLineIsInMegabytes() {
         val view = DownloadViews.of(key, DownloadStatus.Downloading(310_000_000, 740_000_000, null, null), null)
-        assertEquals("310 of 740 MB", view?.detail)
+        assertEquals("310 / 740 MB", view?.detail)
     }
 }

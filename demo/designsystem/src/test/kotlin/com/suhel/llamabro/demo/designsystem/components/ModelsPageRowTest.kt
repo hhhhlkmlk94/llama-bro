@@ -73,7 +73,7 @@ class ModelsPageRowTest {
         val symbols = rule.onAllNodesWithContentDescription("Runs well")
         val withInfo = symbols[0].getBoundsInRoot()
         val without = symbols[1].getBoundsInRoot()
-        val info = rule.onNodeWithContentDescription("About Qwen3.5 4B").getBoundsInRoot()
+        val info = rule.onNodeWithContentDescription("关于 Qwen3.5 4B").getBoundsInRoot()
         near("the fit symbols' column", withInfo.centerX, without.centerX)
         near("the info centred as the symbol is", info.centerY, withInfo.centerY)
         assertTrue("the info before the symbol", info.right <= withInfo.centerX)

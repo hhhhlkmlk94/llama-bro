@@ -52,7 +52,7 @@ fun WakeHairline(active: Boolean, modifier: Modifier = Modifier, progress: Float
             .testTag(DsTags.WAKE_HAIRLINE)
             .semantics {
                 if (active) {
-                    stateDescription = "Waking up"
+                    stateDescription = "正在唤醒"
                     if (progress != null) progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)
                 }
             }.fillMaxWidth()

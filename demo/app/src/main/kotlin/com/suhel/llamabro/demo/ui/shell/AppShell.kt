@@ -472,9 +472,9 @@ private fun EmptyChatScreen(chrome: ChatChrome) {
                 title = {},
                 start = {
                     if (chrome.layout == AppLayout.Sidebar) {
-                        IconAction(DemoIcons.Menu, "Chats", onClick = chrome.onMenu)
+                        IconAction(DemoIcons.Menu, "对话列表", onClick = chrome.onMenu)
                     } else {
-                        IconAction(DemoIcons.Back, "Back", onClick = chrome.onBack)
+                        IconAction(DemoIcons.Back, "返回", onClick = chrome.onBack)
                     }
                 },
             )
@@ -482,7 +482,7 @@ private fun EmptyChatScreen(chrome: ChatChrome) {
         modifier = Modifier.fillMaxSize(),
     ) { bars ->
         Box(Modifier.fillMaxSize().padding(bars), contentAlignment = Alignment.Center) {
-            EmptyLine("What's on your mind?")
+            EmptyLine("有什么我可以帮你的？")
         }
     }
 }

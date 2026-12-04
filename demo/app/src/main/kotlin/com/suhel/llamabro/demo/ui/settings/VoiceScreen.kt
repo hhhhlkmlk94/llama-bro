@@ -14,11 +14,6 @@ import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SwitchRow
 import java.util.Locale
 
-/**
- * What Settings › Voice shows (D100, D140, D147): the voices to choose from, the one chosen, whether the person is
- * captioned, how a turn ends and whether talking interrupts a reply, the language dictation listens for (null: the
- * model tells), and the phone's own language, offered as the one choice.
- */
 data class VoiceSettingsState(
     val voices: List<String>,
     val voice: String?,
@@ -29,13 +24,10 @@ data class VoiceSettingsState(
     val interruptByTalking: Boolean = false,
 )
 
-/** What Settings › Voice's talking choices do. */
 data class TalkingActions(val onTurns: (VoiceTurns) -> Unit = {}, val onInterrupt: (Boolean) -> Unit = {})
 
-/** A language as dictation is told it ([code], ISO 639-1) and as its row names it. */
 data class PhoneLanguage(val code: String, val name: String) {
     companion object {
-        /** [code] named in its own language, e.g. "Français" for "fr". */
         fun of(code: String): PhoneLanguage {
             val locale = Locale.forLanguageTag(code)
             return PhoneLanguage(code, locale.getDisplayLanguage(locale).replaceFirstChar { it.uppercase(locale) })
@@ -65,12 +57,6 @@ fun VoiceScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     )
 }
 
-/**
- * Settings › Voice (demo design §4.8, D100): the voice a model that talks speaks with (its first unless another is
- * chosen; a model without the chosen one speaks with its first), and whether voice mode captions what the person
- * says, which loads the model with a second slot; how a turn ends, and whether talking over a reply stops it (D147).
- * Two ruled parts (D157): voice mode's options, then dictation's, which belongs to the message bar.
- */
 @Composable
 fun VoiceContent(
     state: VoiceSettingsState,
@@ -80,11 +66,11 @@ fun VoiceContent(
     onDictationLanguage: (String?) -> Unit = {},
     talking: TalkingActions = TalkingActions(),
 ) {
-    SettingsPage("Voice", onBack, Modifier.testTag("voice_settings")) {
-        RuledLabel("Voice mode")
-        Section("Its voice") {
+    SettingsPage("语音", onBack, Modifier.testTag("voice_settings")) {
+        RuledLabel("语音模式")
+        Section("音色") {
             if (state.voices.isEmpty()) {
-                SectionNote("Talk with a model that speaks once, and its voices show here.")
+                SectionNote("使用支持语音输出的模型对话一次后，可用音色将显示在这里。")
             } else {
                 val chosen = state.voice?.takeIf { it in state.voices } ?: state.voices.first()
                 GroupedList {
@@ -96,37 +82,37 @@ fun VoiceContent(
                         }
                     }
                 }
-                SectionNote("A model without this voice speaks with its own first one.")
+                SectionNote("如果当前模型不包含所选音色，将使用其默认音色。")
             }
         }
         TalkingSection(state.turns, state.interruptByTalking, talking)
-        Section("Captions") {
+        Section("实时字幕") {
             GroupedList {
                 row {
                     ListRow(
-                        "Caption what you say",
-                        subtitle = "Your words show as you talk and stay in the chat",
+                        "显示您说的话",
+                        subtitle = "说话时实时显示字幕并保留在对话记录中",
                         selected = state.captionYou,
                         onClick = { onCaption(true) },
                     )
                 }
                 row {
                     ListRow(
-                        "Don't caption",
-                        subtitle = "Uses less memory; your turns stay as voice messages; changing it reloads the model",
+                        "不显示字幕",
+                        subtitle = "内存占用更低；您的语音保留为语音消息；更改后将重新加载模型",
                         selected = !state.captionYou,
                         onClick = { onCaption(false) },
                     )
                 }
             }
         }
-        RuledLabel("In the message bar")
-        Section("Dictation") {
+        RuledLabel("消息输入栏")
+        Section("语音输入") {
             GroupedList {
                 row {
                     ListRow(
-                        "Automatic",
-                        subtitle = "The model tells which language you speak",
+                        "自动检测",
+                        subtitle = "由模型自动判断您说的语言",
                         selected = state.dictationLanguage == null,
                         onClick = { onDictationLanguage(null) },
                     )
@@ -134,57 +120,52 @@ fun VoiceContent(
                 row {
                     ListRow(
                         state.phoneLanguage.name,
-                        subtitle = "Your phone's language",
+                        subtitle = "当前手机系统语言",
                         selected = state.dictationLanguage == state.phoneLanguage.code,
                         onClick = { onDictationLanguage(state.phoneLanguage.code) },
                     )
                 }
-                // chosen before the phone's language changed: it stays, shown as chosen, until another is picked
                 val other = state.dictationLanguage?.takeIf { it != state.phoneLanguage.code }
                 if (other != null) {
                     row { ListRow(PhoneLanguage.of(other).name, selected = true, onClick = {}) }
                 }
             }
-            SectionNote("Tap the mic in a chat to dictate; hold it to send a voice message.")
+            SectionNote("在对话中点击麦克风图标即可语音输入，长按可发送语音消息。")
         }
     }
 }
 
-/** How a voice-mode turn ends, and whether talking interrupts a reply (D147), each with its limits said plainly. */
 @Composable
 private fun TalkingSection(turns: VoiceTurns, interrupt: Boolean, actions: TalkingActions) {
-    Section("Talking") {
+    Section("对话方式") {
         GroupedList {
             row {
                 ListRow(
-                    "Tap to talk",
-                    subtitle = "Tap to start and tap to send, or hold while you talk",
+                    "点击说话",
+                    subtitle = "点击开始、点击发送，或说话时按住",
                     selected = turns == VoiceTurns.TapToTalk,
                     onClick = { actions.onTurns(VoiceTurns.TapToTalk) },
                 )
             }
             row {
                 ListRow(
-                    "Hands-free",
-                    subtitle = "A pause of about a second sends; it listens again after each reply",
+                    "免提模式",
+                    subtitle = "停顿约 1 秒自动发送，每次回复后继续自动聆听",
                     selected = turns == VoiceTurns.HandsFree,
                     onClick = { actions.onTurns(VoiceTurns.HandsFree) },
                 )
             }
         }
         SectionNote(
-            "Hands-free: a long pause ends your turn, and a noisy room can start one. Tap to send at once. " +
-                "Changes apply the next time voice mode opens.",
+            "免提模式：较长时间停顿会结束您的发言，嘈杂环境也可能误触发。点击可立即发送。更改将在下次进入语音模式时生效。",
         )
         GroupedList {
             row {
                 SwitchRow(
-                    "Interrupt by talking",
+                    "说话打断回复",
                     interrupt,
                     actions.onInterrupt,
-                    subtitle =
-                        "Talking over a reply stops it. On the speaker, a loud reply can stop itself; " +
-                            "headphones avoid that.",
+                    subtitle = "在模型播报时开口说话即可打断。使用扬声器时，过大回声可能会触发打断，建议佩戴耳机。",
                 )
             }
         }

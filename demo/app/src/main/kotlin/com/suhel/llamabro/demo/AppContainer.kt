@@ -32,6 +32,7 @@ import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.ChatLibrary
 import com.suhel.llamabro.demo.chat.ChatServing
 import com.suhel.llamabro.demo.chat.HostState
+import com.suhel.llamabro.demo.chat.HubCard
 import com.suhel.llamabro.demo.chat.ModelHost
 import com.suhel.llamabro.demo.chat.ModelMemory
 import com.suhel.llamabro.demo.chat.SamplingStore
@@ -51,12 +52,13 @@ import com.suhel.llamabro.demo.library.EmbedderEstimate
 import com.suhel.llamabro.demo.library.EmbedderHost
 import com.suhel.llamabro.demo.library.LibraryRepository
 import com.suhel.llamabro.demo.library.TextImport
+import com.suhel.llamabro.demo.models.AndroidImportSource
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.DownloadScheduler
-import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.HubRepository
+import com.suhel.llamabro.demo.models.LocalModelStore
 import com.suhel.llamabro.demo.models.ModelDiscovery
 import com.suhel.llamabro.demo.models.ModelNotifications
 import com.suhel.llamabro.demo.models.ModelRepository
@@ -178,9 +180,20 @@ class AppContainer(
 
     val chats: ChatRepository = ChatRepository(database.chatDao(), images, clock, audio)
     val settings: SettingsRepository = SettingsRepository(settingsStore)
-    val host: ModelHost = ModelHost(llamaBro, { hub.installedModel(it) }, scope)
+    val localModels: LocalModelStore =
+        LocalModelStore(File(app.noBackupFilesDir, "llamabro/local"), AndroidImportSource(app.contentResolver), clock)
+    val host: ModelHost = ModelHost(llamaBro, { key -> localModels.source(key) ?: hub.installedModel(key) }, scope)
     val models: ModelRepository =
-        ModelRepository(hub, settings, scheduler, scope, host, chats.lastUsed(), recordsDao = database.hubCacheDao())
+        ModelRepository(
+            hub,
+            settings,
+            scheduler,
+            scope,
+            host,
+            chats.lastUsed(),
+            recordsDao = database.hubCacheDao(),
+            localModels = localModels,
+        )
 
     /**
      * A reply left `Streaming` by a dead process becomes `Stopped` (Review focus 2). Once per process, before the
@@ -260,15 +273,16 @@ class AppContainer(
     val embedders: EmbedderHost =
         EmbedderHost(
             llamaBro,
-            source = { hub.installedModel(it) },
+            source = { key -> localModels.source(key) ?: hub.installedModel(key) },
             policy = {
                 settings.settings
                     .first()
                     .chip.policy
             },
             estimate = { key, policy, reserveBytes ->
+                val src = localModels.source(key) ?: hub.installedModel(key)
                 val fit =
-                    llamaBro.estimateFit(hub.installedModel(key)) {
+                    llamaBro.estimateFit(src) {
                         task = ModelTask.Embedding()
                         devicePolicy = policy
                         memoryReserveMib += (reserveBytes / BYTES_PER_MIB).toInt()
@@ -303,7 +317,7 @@ class AppContainer(
             FileSystem.SYSTEM,
             File(app.noBackupFilesDir, "library").toOkioPath(),
             embedders,
-            Catalog.embedder.key,
+            LocalModelStore.EMBEDDER_KEY,
             read = TextImport(app.contentResolver)::read,
             texts = File(app.noBackupFilesDir, "library-texts").toOkioPath(),
         )
@@ -318,35 +332,28 @@ class AppContainer(
             override suspend fun documentText(documentId: String) = library.documentText(documentId)
         }
 
-    /** The library as the Library page drives it, with the embedder's download from the models' library. */
+    /** The library as the Library page drives it, with a locally imported embedding model. */
     private val libraryControl =
         object : LibraryControl {
-            private val key = Catalog.embedder.key
             override val documents = library.documents
             override val mismatch = library.mismatch
             override val work = library.work
             override val embedder =
-                combine(models.library.map { all -> all.any { it.key == key } }, models.state(key)) { onPhone, status ->
+                combine(localModels.embedder, localModels.importProgress) { model, progress ->
                     when {
-                        onPhone || status is DownloadStatus.Complete -> {
-                            EmbedderDownload.OnPhone
-                        }
-
-                        status is DownloadStatus.Downloading -> {
-                            EmbedderDownload.Downloading(
-                                status.bytesDone.toFloat() / status.bytesTotal.coerceAtLeast(1),
-                            )
-                        }
-
-                        else -> {
-                            EmbedderDownload.Absent
-                        }
+                        model != null -> EmbedderDownload.OnPhone
+                        progress != null -> EmbedderDownload.Downloading(progress.fraction)
+                        else -> EmbedderDownload.Absent
                     }
                 }.distinctUntilChanged()
+            override val embedderLabel = localModels.embedder.map { it?.name }
 
-            override suspend fun fit() = embedders.fit(key)
+            override suspend fun fit() = embedders.fit(LocalModelStore.EMBEDDER_KEY)
 
-            override fun getEmbedder() = models.get(key)
+            override suspend fun importEmbedder(uri: Uri) {
+                localModels.importModel(uri, asEmbedder = true)
+                models.changed()
+            }
 
             override fun import(uri: Uri) = library.import(uri)
 
@@ -367,7 +374,9 @@ class AppContainer(
             streamer = streamer ?: ::sdkStream,
             beforeTurn = recovery::await,
             card = { sampling.card(it) },
-            readSenses = { key -> hub.capabilities(key)?.senses(Catalog.byRepo(key.repo)) },
+            readSenses = { key ->
+                localModels.senses(key) ?: hub.capabilities(key)?.senses(Catalog.byRepo(key.repo))
+            },
             served = { server.served.value },
             chatLibrary = chatLibrary,
         )
@@ -376,10 +385,23 @@ class AppContainer(
     val memory: ModelMemory by lazy { ModelMemory(host, engine, models.library) }
 
     /**
-     * Each model's and each chat's sampling values (D60), with the hub's for models the catalog lacks (D79), looked up
-     * in the background on the app's scope.
+     * Each model's and each chat's sampling values (D60), read from the imported GGUF header locally without network.
      */
-    val sampling: SamplingStore by lazy { SamplingStore(settings, chats, { hub.recommendedCard(it) }, scope) }
+    val sampling: SamplingStore by lazy {
+        SamplingStore(
+            settings,
+            chats,
+            { key ->
+                localModels.cardSampling(key)?.let { HubCard(it, final = true) }
+                    ?: if (key.repo.startsWith("local/")) {
+                        HubCard(null, final = true)
+                    } else {
+                        hub.recommendedCard(key)
+                    }
+            },
+            scope,
+        )
+    }
 
     /** The SDK's search, a repo's files and a model's fit; the phone tests pass a fake in [discoveryOverride]. */
     val discovery: ModelDiscovery =
@@ -487,8 +509,7 @@ class AppContainer(
             scope,
         )
 
-    override fun libraryViewModel() =
-        LibraryViewModel(libraryControl, Catalog.embedder.realName, Catalog.embedder.modelBytes, scope)
+    override fun libraryViewModel() = LibraryViewModel(libraryControl, "本地嵌入模型", 0L, scope)
 
     override fun switcherViewModel(handle: ChatEngine.ChatHandle) =
         SwitcherViewModel(

@@ -130,9 +130,10 @@ internal object CardPreviews {
             "Stopped" to downloading(DownloadStage.Stopped, "The connection dropped · 0.9 of 3.4 GB kept"),
             "On this phone" to
                 notHere.copy(
-                    state = CardState("On this phone · Q4_K_M · 3.4 GB"),
+                    state = CardState("已导入本机 · Q4_K_M · 3.4 GB"),
                     choice = null,
-                    foot = CardFoot.OnPhone(another = true),
+                    foot = CardFoot.OnPhone(another = false),
+                    localFiles = LocalFilesView("Qwen3.5-4B-Q4_K_M.gguf", 2_740_937_888L),
                 ),
             "Another size" to
                 notHere.copy(

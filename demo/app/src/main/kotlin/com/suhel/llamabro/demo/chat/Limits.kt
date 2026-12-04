@@ -61,9 +61,9 @@ object Limits {
      */
     fun memoryWarning(name: String) =
         Limit(
-            "$name is using more memory than was free. Android may close apps in the background.",
-            LimitAction.TrySmallerSize,
-            "Smaller size",
+            "$name 占用的内存已超出当前可用空间，Android 可能会关闭后台应用。",
+            LimitAction.SwitchModel,
+            "切换模型",
             dismissible = true,
         )
 
@@ -73,41 +73,45 @@ object Limits {
      */
     fun chipFallback(name: String, fallback: ChipFallback) =
         Limit(
-            "$name is running on the ${fallback.runsOn.label}: ${fallback.why}.",
+            "$name 正在 ${fallback.runsOn.label} 上运行：${fallback.why}。",
             LimitAction.OpenProcessorSettings,
-            "Settings",
+            "设置",
             dismissible = true,
         )
 
     /** A load that failed for memory all the same: the phone really had no room. */
     fun insufficientMemory(name: String) =
         Limit(
-            "$name needs more memory than this phone has free right now.",
-            LimitAction.TrySmallerSize,
-            "Smaller size",
+            "$name 所需内存超出设备当前可用内存。",
+            LimitAction.SwitchModel,
+            "切换模型",
             LimitAction.Retry,
-            "Try again",
+            "重试",
         )
 
     fun closeOtherApps(name: String) =
         Limit(
-            "$name needs more memory than this phone has free right now.",
+            "$name 所需内存超出设备当前可用内存。",
             LimitAction.CloseOtherAppsAndRetry,
-            "Close other apps and retry",
+            "关闭其他应用后重试",
         )
 
     fun contextExceeded(name: String) =
         Limit(
-            "This chat is longer than $name can hold.",
+            "当前对话长度已超出 $name 的上下文容量上限。",
             LimitAction.StartNewChat,
-            "Start a new chat",
+            "开启新对话",
         )
 
     fun noVision(name: String, visionModelName: String?) =
         Limit(
-            "$name can't see images. ${visionModelName ?: "Qwen3.5 4B"} can.",
+            if (visionModelName != null) {
+                "$name 无法识别图片。$visionModelName 支持视觉输入。"
+            } else {
+                "$name 无法识别图片。请导入支持视觉的模型或添加 mmproj 文件。"
+            },
             if (visionModelName != null) LimitAction.UseVisionModel else LimitAction.GetVisionModel,
-            if (visionModelName != null) "Switch to $visionModelName" else "Get one that can",
+            if (visionModelName != null) "切换至 $visionModelName" else "导入本地模型",
         )
 
     /**
@@ -116,18 +120,18 @@ object Limits {
      */
     fun cantHear(name: String) =
         Limit(
-            "$name can't hear voice messages, so it got a note in their place.",
+            "$name 无法识别语音消息，已将其转为文字提示。",
             LimitAction.SwitchModel,
-            "Switch model",
+            "切换模型",
             dismissible = true,
         )
 
     /** The microphone permission was refused (D76): Android's own page for the app is where it is given. */
     fun microphone() =
         Limit(
-            "Llama Bro needs the microphone for voice messages.",
+            "使用语音功能需要麦克风权限。",
             LimitAction.OpenAppSettings,
-            "Open settings",
+            "打开系统设置",
             dismissible = true,
         )
 
@@ -138,11 +142,11 @@ object Limits {
      */
     fun serving(served: String, name: String) =
         Limit(
-            "$served is being served to the Wi-Fi. Stop serving to chat with $name.",
+            "局域网服务正在占用 $served。请先停止服务后再使用 $name 对话。",
             LimitAction.SwitchModel,
-            "Switch model",
+            "切换模型",
             LimitAction.StopServing,
-            "Stop serving",
+            "停止服务",
         )
 
     /**
@@ -151,13 +155,13 @@ object Limits {
      */
     fun libraryNotSearched() =
         Limit(
-            "Your library couldn't be searched, so this answer doesn't use it.",
+            "无法检索知识库，本次回答未使用知识库内容。",
             LimitAction.Retry,
-            "Try again",
+            "重试",
             dismissible = true,
         )
 
-    fun modelGone(name: String) = Limit("$name isn't on this phone any more.", LimitAction.SwitchModel, "Switch model")
+    fun modelGone(name: String) = Limit("$name 已不在本机中。", LimitAction.SwitchModel, "切换模型")
 
     /** The line for a model that failed to load or a reply that failed, or null when it needs none. */
     fun forLoadFailure(name: String, error: Exception): Limit? =
@@ -178,35 +182,35 @@ object Limits {
         when {
             // what stopped and why, never "paused" for a failure: a pause is the person's own (models audit R5, S7)
             failure.kind == DownloadFailure.Kind.Network -> {
-                Limit("The connection dropped.", LimitAction.Retry, "Try again")
+                Limit("操作连接已断开。", LimitAction.Retry, "重试")
             }
 
             failure.kind == DownloadFailure.Kind.RateLimited -> {
-                Limit("Hugging Face is busy right now.", LimitAction.Retry, "Try again")
+                Limit("请求过于频繁，请稍后再试。", LimitAction.Retry, "重试")
             }
 
             failure.retryable -> {
-                Limit("The download stopped.", LimitAction.Retry, "Try again")
+                Limit("导入已停止。", LimitAction.Retry, "重试")
             }
 
             failure.kind == DownloadFailure.Kind.Unauthorized -> {
-                Limit("This model needs a Hugging Face token.", LimitAction.AddToken, "Add token")
+                Limit("没有访问该文件的权限。", LimitAction.AddToken, "去设置")
             }
 
             failure.kind == DownloadFailure.Kind.Corrupt -> {
                 Limit(
-                    "This model's file on Hugging Face is damaged. Try another quantisation.",
+                    "模型文件已损坏，请重新选择有效的 GGUF 文件。",
                     LimitAction.Retry,
-                    "Got it",
+                    "知道了",
                 )
             }
 
             failure.kind == DownloadFailure.Kind.InsufficientStorage -> {
-                Limit("There isn't enough space on this phone for this model.", LimitAction.Retry, "Retry")
+                Limit("设备存储空间不足，无法导入该模型。", LimitAction.Retry, "重试")
             }
 
             else -> {
-                Limit("Hugging Face wouldn't give us this file.", LimitAction.Retry, "Retry")
+                Limit("读取模型文件失败。", LimitAction.Retry, "重试")
             }
         }
 

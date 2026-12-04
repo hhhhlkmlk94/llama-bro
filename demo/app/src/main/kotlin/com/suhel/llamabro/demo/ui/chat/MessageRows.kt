@@ -127,27 +127,27 @@ private fun ReplyRow(
     // a cut reply that can go on says so with its way out below; one that can't any more is marked like a stopped one
     val note =
         when {
-            item.stopped -> "Stopped"
+            item.stopped -> "已停止"
             item.cut && !item.canContinue -> CUT_LINE
             else -> null
         }
     val view = ReplyView(item.id, item.blocks, item.reasoning, item.thoughtSeconds, note, item.time, typing = false)
     ReplyLayout(view, style, "reply_message", actions.copyCode, { actions.openMenu(item.position, true) }) {
         // a failed reply says so and offers the way out, like every limit in the app
-        if (item.failure != null) LimitLine(item.failure, "Try again", { actions.regenerate(item.position) })
+        if (item.failure != null) LimitLine(item.failure, "重试", { actions.regenerate(item.position) })
         if (item.canContinue) {
-            LimitLine(CUT_LINE, "Continue", { actions.continueReply(item.position) }, Modifier.testTag("cut_line"))
+            LimitLine(CUT_LINE, "继续", { actions.continueReply(item.position) }, Modifier.testTag("cut_line"))
         }
         if (item.sources.isNotEmpty()) SourceChips(item.sources, actions.openSource)
         // the row's last line, which eases in once the reply is whole; nothing is reserved for it before
         if (showActions && item.failure == null) {
             ReplyActions(easeIn = easeIn) {
                 SpeakerAction(item, actions)
-                IconAction(DemoIcons.Copy, "Copy reply", { actions.copy(item.text) }, muted = true, small = true)
-                IconAction(DemoIcons.Share, "Share reply", { actions.share(item.position) }, muted = true, small = true)
+                IconAction(DemoIcons.Copy, "复制回复", { actions.copy(item.text) }, muted = true, small = true)
+                IconAction(DemoIcons.Share, "分享回复", { actions.share(item.position) }, muted = true, small = true)
                 IconAction(
                     DemoIcons.Regenerate,
-                    "Regenerate reply",
+                    "重新生成",
                     { actions.regenerate(item.position) },
                     muted = true,
                     small = true,
@@ -155,7 +155,7 @@ private fun ReplyRow(
                 if (item.details.isNotEmpty()) {
                     IconAction(
                         DemoIcons.Info,
-                        "Reply details",
+                        "回复详情",
                         { actions.details(item.position) },
                         muted = true,
                         small = true,
@@ -226,7 +226,7 @@ private fun SpeakerAction(item: ReplyItem, actions: MessageActions) {
         val playing = actions.playing()?.let { it.messageId == item.id && it.playing } == true
         IconAction(
             DemoIcons.Speaker,
-            if (playing) "Stop playing the reply" else "Play the reply",
+            if (playing) "停止播放" else "播放回复",
             { actions.toggleVoice(item.id, speech) },
             muted = !playing,
             small = true,
@@ -235,7 +235,7 @@ private fun SpeakerAction(item: ReplyItem, actions: MessageActions) {
         val reading = actions.reading() == item.id
         IconAction(
             DemoIcons.Speaker,
-            if (reading) "Stop reading the reply" else "Read the reply aloud",
+            if (reading) "停止朗读" else "朗读回复",
             { actions.readAloud(item.id, item.text) },
             muted = !reading,
             small = true,
@@ -259,7 +259,7 @@ private fun SourceChips(sources: List<Source>, onOpen: (Source) -> Unit) {
 }
 
 /** A reply that reached its length limit (D60). */
-private const val CUT_LINE = "Stopped at the length limit."
+private const val CUT_LINE = "已达到输出长度上限。"
 
 /** The reply being written: its own row, so a token redraws this and nothing above it. */
 @Composable

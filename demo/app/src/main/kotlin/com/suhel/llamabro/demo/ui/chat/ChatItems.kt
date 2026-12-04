@@ -162,7 +162,7 @@ class ChatItems(
 
     private fun userItem(m: StoredMessage, time: String?, waitingFor: String?): UserItem {
         val held = m.state == MessageState.Held && waitingFor != null
-        val heldNote = if (held) "$waitingFor will answer the moment it's here" else null
+        val heldNote = if (held) "导入完成后，$waitingFor 将立即为您回复" else null
         val voice = m.voice?.let { VoiceItem(it.file, clipLength(it.millis), it.levels) }
         return UserItem(m.id, m.position, m.text, m.images, time, heldNote, voice)
     }
@@ -178,7 +178,7 @@ class ChatItems(
             speed = speed(m.wordsPerSecond),
             time = time,
             stopped = m.state == MessageState.Stopped,
-            failure = if (m.state == MessageState.Failed) m.failure ?: "That didn't work." else null,
+            failure = if (m.state == MessageState.Failed) m.failure ?: "生成失败。" else null,
             details = if (m.state == MessageState.Failed) emptyList() else details(m),
             cut = m.state == MessageState.Cut,
             canContinue = m.state == MessageState.Cut && isLast,
@@ -191,32 +191,32 @@ class ChatItems(
         val s = m.stats
         val count = NumberFormat.getIntegerInstance(locale)
 
-        fun rate(perSecond: Double) = String.format(locale, "%.1f tokens/s", perSecond)
+        fun rate(perSecond: Double) = String.format(locale, "%.1f token/秒", perSecond)
         return buildList {
             m.modelKey
                 ?.let { key -> runCatching { Names.of(HfModel.parse(key)) }.getOrNull() }
-                ?.let { add(ReplyDetail("Model", it)) }
-            s?.device?.let { add(ReplyDetail("Ran on", it)) }
+                ?.let { add(ReplyDetail("模型", it)) }
+            s?.device?.let { add(ReplyDetail("运行设备", it)) }
             val words = speed(m.wordsPerSecond)
             val tokens = s?.tokensPerSecond?.takeIf { it > 0 }?.let(::rate)
             listOfNotNull(words, tokens).takeIf { it.isNotEmpty() }?.let {
-                add(ReplyDetail("Speed", it.joinToString(" · ")))
+                add(ReplyDetail("速度", it.joinToString(" · ")))
             }
-            s?.replyTokens?.let { add(ReplyDetail("Reply", "${count.format(it)} tokens")) }
+            s?.replyTokens?.let { add(ReplyDetail("回复长度", "${count.format(it)} token")) }
             s?.promptTokens?.let { prompt ->
                 val cached = s.cachedTokens?.takeIf { it > 0 }
                 val line =
-                    "${count.format(prompt)} tokens" +
-                        (cached?.let { " · ${count.format(it)} from the cache" }.orEmpty())
-                add(ReplyDetail("Prompt", line))
+                    "${count.format(prompt)} token" +
+                        (cached?.let { " · 其中 ${count.format(it)} 来自缓存" }.orEmpty())
+                add(ReplyDetail("提示词长度", line))
             }
-            s?.promptPerSecond?.takeIf { it > 0 }?.let { add(ReplyDetail("Prompt read at", rate(it))) }
+            s?.promptPerSecond?.takeIf { it > 0 }?.let { add(ReplyDetail("提示词读取速度", rate(it))) }
             m.reasoningMillis?.let {
-                add(ReplyDetail("Thought for", "${(it / MILLIS_PER_SECOND).roundToInt()} s"))
+                add(ReplyDetail("思考耗时", "${(it / MILLIS_PER_SECOND).roundToInt()} 秒"))
             }
             val drafted = s?.draftTokens?.takeIf { it > 0 }
             if (drafted != null) {
-                add(ReplyDetail("Drafts kept", "${count.format(s.draftAccepted ?: 0)} of ${count.format(drafted)}"))
+                add(ReplyDetail("采纳草稿", "${count.format(s.draftAccepted ?: 0)} / ${count.format(drafted)}"))
             }
         }
     }
@@ -229,9 +229,9 @@ class ChatItems(
                 .toLocalDate()
                 .toEpochDay()
         return when (epochDay) {
-            today -> "Today"
-            today - 1 -> "Yesterday"
-            else -> DateTimeFormatter.ofPattern("d MMM", locale).format(LocalDate.ofEpochDay(epochDay))
+            today -> "今天"
+            today - 1 -> "昨天"
+            else -> DateTimeFormatter.ofPattern("M月d日", locale).format(LocalDate.ofEpochDay(epochDay))
         }
     }
 
@@ -241,7 +241,7 @@ class ChatItems(
 
         /** "38 words/s", or null when the reply has no speed (stopped, failed, or too short to measure). */
         fun speed(wordsPerSecond: Double?): String? =
-            wordsPerSecond?.takeIf { it >= MIN_SPEED }?.let { "${it.roundToInt()} words/s" }
+            wordsPerSecond?.takeIf { it >= MIN_SPEED }?.let { "${it.roundToInt()} 词/秒" }
     }
 }
 

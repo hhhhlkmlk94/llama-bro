@@ -72,14 +72,14 @@ class ModelSwitcherTest {
 
     @Test fun theChatsModelSaysCurrentAndTheDefaultSaysDefault() {
         show()
-        rule.onNodeWithText("Current").assertExists()
-        rule.onNodeWithText("Default").assertExists()
-        rule.onAllNodesWithText("Current").assertCountEquals(1)
+        rule.onNodeWithText("当前").assertExists()
+        rule.onNodeWithText("默认").assertExists()
+        rule.onAllNodesWithText("当前").assertCountEquals(1)
     }
 
     @Test fun theFitIsASymbolNotWords() {
         show()
-        for (words in listOf("Runs great", "Runs well", "Slow here", "Too big")) {
+        for (words in listOf("运行流畅", "可较好运行", "运行较慢", "超出内存限制")) {
             rule.onAllNodesWithText(words).assertCountEquals(0)
         }
     }
@@ -101,14 +101,14 @@ class ModelSwitcherTest {
     @Test fun aLongPressOffersUseForNewChats() {
         show()
         row("Qwen3.5 0.8B").performTouchInput { longClick() }
-        rule.onNodeWithText("Use for new chats").performClick()
+        rule.onNodeWithText("设为新对话默认模型").performClick()
         assertEquals(listOf(swift), pinned)
         assertEquals(emptyList<HfModel>(), switched)
     }
 
     @Test fun theInfoActionOpensTheModelsCardWithoutSwitching() {
         show()
-        rule.onNodeWithContentDescription("About Qwen3.5 4B").performClick()
+        rule.onNodeWithContentDescription("关于 Qwen3.5 4B").performClick()
         assertEquals(listOf(deep), opened)
         assertEquals(emptyList<HfModel>(), switched)
     }

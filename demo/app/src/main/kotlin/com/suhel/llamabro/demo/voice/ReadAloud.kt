@@ -98,7 +98,7 @@ class ReadAloud(
             out?.stop()
             throw e
         } catch (expected: LlamaBroException) {
-            problem("That reply couldn't be read aloud.")
+            problem("无法朗读该回复。")
         } finally {
             out?.close()
             held?.release()

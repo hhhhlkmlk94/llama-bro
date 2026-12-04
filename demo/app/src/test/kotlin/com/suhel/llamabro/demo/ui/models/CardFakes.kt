@@ -1,10 +1,13 @@
 package com.suhel.llamabro.demo.ui.models
 
+import android.net.Uri
 import com.suhel.llamabro.demo.models.Cached
 import com.suhel.llamabro.demo.models.DownloadRecord
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.HubCard
+import com.suhel.llamabro.demo.models.ImportProgress
 import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.models.LocalModelMeta
 import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.PageFacts
 import com.suhel.llamabro.demo.models.RepoFile
@@ -86,6 +89,27 @@ internal class FakeModelLibrary : ModelLibrary {
     val paused = mutableListOf<HfModel>()
     val cancelled = mutableListOf<HfModel>()
     var cancels = true
+    override val importProgress = MutableStateFlow<ImportProgress?>(null)
+    val localMetas = mutableMapOf<HfModel, LocalModelMeta>()
+    var onImportModel: suspend (Uri) -> LocalModelMeta = { error("onImportModel not configured") }
+    var onImportMmproj: suspend (HfModel, Uri) -> LocalModelMeta = { _, _ -> error("onImportMmproj not configured") }
+    val removedMmproj = mutableListOf<HfModel>()
+
+    override fun localMeta(model: HfModel): LocalModelMeta? = localMetas[model]
+
+    override suspend fun importModel(uri: Uri): LocalModelMeta = onImportModel(uri)
+
+    override suspend fun importMmproj(model: HfModel, uri: Uri): LocalModelMeta = onImportMmproj(model, uri)
+
+    override suspend fun removeMmproj(model: HfModel): LocalModelMeta? {
+        removedMmproj += model
+        val updated = localMetas[model]?.copy(mmprojFileName = null, mmprojBytes = 0L, takesImages = false)
+        if (updated != null) {
+            localMetas[model] = updated
+            shelf.value = shelf.value?.map { row -> if (row.key == model) row.copy(readerBytes = 0L) else row }
+        }
+        return updated
+    }
 
     fun status(model: HfModel): MutableStateFlow<DownloadStatus> =
         states.getOrPut(model) { MutableStateFlow(DownloadStatus.Absent) }

@@ -10,7 +10,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /** The drawer's groups (demo design §4.2). */
-enum class DayGroup(val label: String) { Today("Today"), ThisWeek("This week"), Earlier("Earlier") }
+enum class DayGroup(val label: String) { Today("今天"), ThisWeek("本周"), Earlier("更早") }
 
 /** A group of chats, newest first inside. */
 data class ChatGroup(val group: DayGroup, val chats: List<ChatSummary>)
@@ -42,11 +42,11 @@ object ChatListFormat {
         return when (dayGroup(updatedAt, now, zone)) {
             DayGroup.Today -> DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(at)
             DayGroup.ThisWeek -> DateTimeFormatter.ofPattern("EEE", locale).format(at)
-            DayGroup.Earlier -> DateTimeFormatter.ofPattern("d MMM", locale).format(at)
+            DayGroup.Earlier -> DateTimeFormatter.ofPattern("M月d日", locale).format(at)
         }
     }
 
-    /** "Gemma 3 4B: Here's a tighter…" for a reply, "You: what about…" for the user's last message. */
+    /** "Gemma 3 4B: Here's a tighter…" for a reply, "你：…" for the user's last message. */
     fun preview(chat: ChatSummary): String {
         if (chat.isEmpty) return ""
         // a reply with no answer text that the user stopped (while it was still thinking) says so, not a blank
@@ -54,11 +54,11 @@ object ChatListFormat {
             chat.lastText
                 .replace('\n', ' ')
                 .trim()
-                .ifEmpty { if (chat.lastStopped) "Stopped" else "" }
-        return if (chat.lastFromUser) "You: $last" else "${modelName(chat.modelKey)}: $last"
+                .ifEmpty { if (chat.lastStopped) "已停止" else "" }
+        return if (chat.lastFromUser) "你：$last" else "${modelName(chat.modelKey)}：$last"
     }
 
-    fun modelName(modelKey: String): String = runCatching { Names.of(HfModel.parse(modelKey)) }.getOrDefault("Model")
+    fun modelName(modelKey: String): String = runCatching { Names.of(HfModel.parse(modelKey)) }.getOrDefault("模型")
 
     fun avatarLetter(modelKey: String): String =
         modelName(modelKey).firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?"

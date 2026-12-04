@@ -1,15 +1,25 @@
 package com.suhel.llamabro.demo.models
 
 import com.suhel.llamabro.hub.HfModel
+import java.util.concurrent.ConcurrentHashMap
 
 /** How the app names a model and its maker from what the Hub calls them (docs/design/models-page.md §3). */
 object Names {
+    private val localNames = ConcurrentHashMap<String, String>()
+
+    /** Updates the display names registered for imported local models. */
+    fun setLocalNames(names: Map<String, String>) {
+        localNames.clear()
+        for ((k, v) in names) localNames[k.lowercase()] = v
+    }
+
     /**
-     * The one name a model has on every surface (D50): the catalog's name for any upload of its repo (the embedder's
-     * too), else [display] of the repo's name.
+     * The one name a model has on every surface (D50): the imported local model's name, the catalog's name for any
+     * upload of its repo (the embedder's too), else [display] of the repo's name.
      */
     fun of(key: HfModel): String =
-        Catalog.byRepo(key.repo)?.realName
+        localNames[key.toString().lowercase()]
+            ?: Catalog.byRepo(key.repo)?.realName
             ?: Catalog.embedder.realName.takeIf { key.repo.equals(Catalog.embedder.key.repo, ignoreCase = true) }
             ?: display(key.repo.substringAfter('/'))
 

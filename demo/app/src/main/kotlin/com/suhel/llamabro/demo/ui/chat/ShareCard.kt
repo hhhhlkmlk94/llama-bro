@@ -53,7 +53,7 @@ fun ShareCard(content: ShareCardContent, modifier: Modifier = Modifier) {
         Text(content.text, color = colors.ink, style = DemoType.body)
         ModelName(content.modelName)
         Text(
-            listOfNotNull(content.speed, "on this phone").joinToString(" · "),
+            listOfNotNull(content.speed, "本地设备运行").joinToString(" · "),
             color = colors.muted,
             style = DemoType.bodySmall,
         )

@@ -115,9 +115,9 @@ class ChatEngineChipTest {
             chat.send("hello", emptyList())
             answered(chat, 1)
             // the reply came, on the chip that loaded it; the note says where and why, and opens the choice
-            val fallback = ChipFallback(DeviceKind.Cpu, DeviceKind.Gpu, "this phone has no GPU")
+            val fallback = ChipFallback(DeviceKind.Cpu, DeviceKind.Gpu, "本设备不支持 GPU")
             val note = Limits.chipFallback("Qwen3.5 0.8B", fallback)
-            assertEquals("Qwen3.5 0.8B is running on the CPU: this phone has no GPU.", note.line)
+            assertEquals("Qwen3.5 0.8B 正在 CPU 上运行：本设备不支持 GPU。", note.line)
             assertEquals(note, chat.limit.value)
             assertEquals(LimitAction.OpenProcessorSettings, note.action)
             assertTrue(note.dismissible)
@@ -125,7 +125,7 @@ class ChatEngineChipTest {
             assertEquals(DeviceKind.Cpu, ready().model.loadReport.device)
             // Settings › Processor says it too, under the choice it was loaded for
             assertEquals(fallback, ready().model.loadReport.fallbackFrom(ready().config.policy))
-            assertEquals("Running on the CPU: this phone has no GPU.", runsOnLine(ready(), ChipChoice.Gpu, false))
+            assertEquals("正在使用 CPU 运行：本设备不支持 GPU。", runsOnLine(ready(), ChipChoice.Gpu, false))
             // a turn on the model already loaded doesn't say it again
             fake.reply { content("Again.") }
             chat.send("once more", emptyList())
@@ -208,7 +208,7 @@ class ChatEngineChipTest {
             host.use(swift, LoadConfig(DevicePolicy.Auto)) // the fake's CPU
             assertNull(runsOnLine(ready(), ChipChoice.Cpu, replying = false))
             assertEquals(
-                "Moves to the GPU with the next message.",
+                "发送下一条消息时切换至 GPU。",
                 runsOnLine(ready(), ChipChoice.Gpu, replying = false),
             )
         }
@@ -301,14 +301,14 @@ class ChatEngineChipTest {
                 async(start = CoroutineStart.UNDISPATCHED) {
                     memory.loadConfigChanged { LoadConfig(ChipChoice.Gpu.policy) }
                 }
-            assertEquals("Moves to the GPU after this reply.", runsOnLine(ready(), ChipChoice.Gpu, replying = true))
+            assertEquals("本条回复完成后切换至 GPU。", runsOnLine(ready(), ChipChoice.Gpu, replying = true))
             // the person left Settings: the wait goes with its screen
             change.cancelAndJoin()
             gate.complete(Unit)
             answered(chat, 1)
             assertSame(model, ready().model)
             assertEquals(
-                "Moves to the GPU with the next message.",
+                "发送下一条消息时切换至 GPU。",
                 runsOnLine(ready(), ChipChoice.Gpu, replying = false),
             )
 
@@ -317,7 +317,7 @@ class ChatEngineChipTest {
             assertTrue(ready().model !== model)
             assertEquals(DevicePolicy.Prefer(DeviceKind.Gpu), ready().config.policy)
             // loaded for the GPU now, it says where it runs instead
-            assertEquals("Running on the CPU: this phone has no GPU.", runsOnLine(ready(), ChipChoice.Gpu, false))
+            assertEquals("正在使用 CPU 运行：本设备不支持 GPU。", runsOnLine(ready(), ChipChoice.Gpu, false))
         }
 
     @Test fun aChangeWhileAReplyIsWrittenWaitsForItsEnd() =

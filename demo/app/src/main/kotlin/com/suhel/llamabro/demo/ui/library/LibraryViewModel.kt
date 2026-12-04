@@ -10,6 +10,7 @@ import com.suhel.llamabro.demo.library.LibraryBusy
 import com.suhel.llamabro.demo.library.LibraryWork
 import com.suhel.llamabro.demo.library.Mismatch
 import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.models.LocalImportException
 import com.suhel.llamabro.rag.DocumentInfo
 import com.suhel.llamabro.rag.IndexMismatch
 import com.suhel.llamabro.rag.IngestProgress
@@ -22,39 +23,37 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 
-/** Where the embedder's file stands: not on the phone, arriving, or there. */
+/** Where the embedder's file stands: not on the phone, importing, or ready. */
 sealed interface EmbedderDownload {
     data object Absent : EmbedderDownload
 
-    /** [progress] is 0 to 1, null before the size is known. */
     data class Downloading(val progress: Float?) : EmbedderDownload
 
     data object OnPhone : EmbedderDownload
 }
 
 /**
- * The library as the Library page reads and drives it: the app's repository and the embedder's download, a fake in the
- * tests.
+ * The library as the Library page reads and drives it.
  */
 interface LibraryControl {
-    /** The documents; null before the folder is read. */
     val documents: Flow<List<DocumentInfo>?>
     val mismatch: Flow<Mismatch?>
     val embedder: Flow<EmbedderDownload>
-
-    /** The import or rebuild under way, wherever it was started. */
+    val embedderLabel: Flow<String?> get() = flowOf(null)
     val work: StateFlow<LibraryWork?>
 
-    /** Whether the embedder fits beside the chat model, asked once it is on the phone. */
     suspend fun fit(): EmbedderFit
 
-    /** Starts the embedder's download. */
-    fun getEmbedder()
+    fun getEmbedder() = Unit
+
+    suspend fun importEmbedder(uri: Uri) = Unit
 
     fun import(uri: Uri): Flow<IngestProgress>
 
@@ -63,48 +62,36 @@ interface LibraryControl {
     fun rebuild(): Flow<IngestProgress>
 }
 
-/** The Library page (docs/design/rag.md, the demo): the embedder's state, the work under way and the documents. */
 data class LibraryPage(
     val embedder: EmbedderLine,
     val documents: List<DocumentRow>,
     val work: WorkLine? = null,
     val mismatch: MismatchLine? = null,
-    /** Why the last import didn't happen; dismissed by the person. */
     val notice: String? = null,
 ) {
-    /** A file can be added: the embedder is ready, nothing else is under way, and the library can be searched. */
     val canImport: Boolean get() = embedder is EmbedderLine.Ready && work == null && mismatch == null
 }
 
-/** The embedder, as the page's first lines say it. */
 sealed interface EmbedderLine {
-    /** Not on the phone: Get it, [size] to download. */
     data class Missing(val name: String, val size: String) : EmbedderLine
 
     data class Downloading(val name: String, val progress: Float?) : EmbedderLine
 
-    /** On the phone, its fit not read yet. */
     data object Checking : EmbedderLine
 
-    /** It won't load beside the chat model: [text] says what it needs and what is free. */
     data class DoesNotFit(val text: String) : EmbedderLine
 
     data class Ready(val name: String) : EmbedderLine
 }
 
-/** An import or a rebuild under way: [text] and its [progress], 0 to 1 (null before the passages are counted). */
 data class WorkLine(val text: String, val progress: Float?)
 
-/** The library was built by another embedder: [text] says so, [action] rebuilds it. */
 data class MismatchLine(val text: String, val action: String)
 
-/** A document as its row shows it: the title, then its passages and the file it came from. */
 data class DocumentRow(val id: String, val title: String, val detail: String)
 
 /**
- * The Library page's state, derived from the library, the embedder's download and fit, and the work under way. Imports
- * and rebuilds run on [background], the app's scope, so leaving the page never stops one halfway, and their progress is
- * the library's, so a page opened meanwhile shows it and keeps Add and Rebuild off until it ends.
+ * The Library page's state: manages imported documents and the local embedding GGUF model.
  */
 class LibraryViewModel(
     private val library: LibraryControl,
@@ -113,9 +100,8 @@ class LibraryViewModel(
     private val background: CoroutineScope,
 ) : ViewModel() {
     private val notice = MutableStateFlow<String?>(null)
-
-    /** A load that found no room: it holds until the next import tries again. */
     private val refused = MutableStateFlow<EmbedderFit.DoesNotFit?>(null)
+    private val importingEmbedder = MutableStateFlow(false)
 
     private val fit: Flow<EmbedderFit?> =
         library.embedder
@@ -124,11 +110,17 @@ class LibraryViewModel(
             .map { onPhone -> if (onPhone) library.fit() else null }
 
     private val embedder: Flow<EmbedderLine> =
-        combine(library.embedder, fit.onStart { emit(null) }, refused) { download, fit, refused ->
+        combine(
+            library.embedder,
+            library.embedderLabel,
+            fit.onStart { emit(null) },
+            refused,
+        ) { download, label, fit, refused ->
+            val shownName = label ?: embedderName
             when (download) {
-                EmbedderDownload.Absent -> EmbedderLine.Missing(embedderName, Format.size(embedderBytes))
-                is EmbedderDownload.Downloading -> EmbedderLine.Downloading(embedderName, download.progress)
-                EmbedderDownload.OnPhone -> line(refused ?: fit)
+                EmbedderDownload.Absent -> EmbedderLine.Missing(shownName, Format.size(embedderBytes))
+                is EmbedderDownload.Downloading -> EmbedderLine.Downloading(shownName, download.progress)
+                EmbedderDownload.OnPhone -> line(shownName, refused ?: fit)
             }
         }
 
@@ -145,7 +137,6 @@ class LibraryViewModel(
                     embedder,
                     it.map(::row),
                     work?.let(::workLine),
-                    // while work runs its line takes the mismatch's place, so Rebuild can't be pressed twice
                     mismatch?.takeIf { work == null }?.let { m -> mismatchLine(m, it.size) },
                     notice,
                 )
@@ -157,6 +148,27 @@ class LibraryViewModel(
         refused.value = null
         notice.value = null
         run(IMPORTING, library.import(uri))
+    }
+
+    /** Imports a local `.gguf` embedding model from [uri]. */
+    fun importEmbedder(uri: Uri) {
+        if (importingEmbedder.value) return
+        refused.value = null
+        notice.value = null
+        importingEmbedder.value = true
+        background.launch {
+            try {
+                library.importEmbedder(uri)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: LocalImportException) {
+                notice.value = e.message ?: "导入嵌入模型失败。"
+            } catch (e: IOException) {
+                notice.value = failure("无法读取嵌入模型", e)
+            } finally {
+                importingEmbedder.value = false
+            }
+        }
     }
 
     fun rebuild() {
@@ -174,7 +186,7 @@ class LibraryViewModel(
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                notice.value = failure("Couldn't remove the document", e)
+                notice.value = failure("无法移除文档", e)
             }
         }
     }
@@ -185,7 +197,6 @@ class LibraryViewModel(
         notice.value = null
     }
 
-    // the progress itself is the library's ([LibraryControl.work]); this only says how it ended
     private fun run(what: String, progress: Flow<IngestProgress>) {
         background.launch {
             try {
@@ -193,51 +204,51 @@ class LibraryViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: LibraryBusy) {
-                // another page's import or rebuild got there first: its line shows
+                Unit
             } catch (e: ImportRefused) {
                 notice.value = e.message
             } catch (e: EmbedderDoesNotFit) {
                 refused.value = e.fit
             } catch (_: IndexMismatch) {
-                // the mismatch line says so, and offers the rebuild
+                Unit
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                notice.value = failure(if (what == IMPORTING) "Couldn't add the document" else "Couldn't rebuild", e)
+                notice.value = failure(if (what == IMPORTING) "无法添加文档" else "无法重建索引", e)
             }
         }
     }
 
-    private fun line(fit: EmbedderFit?): EmbedderLine =
+    private fun line(name: String, fit: EmbedderFit?): EmbedderLine =
         when (fit) {
             null -> EmbedderLine.Checking
-            EmbedderFit.Fits -> EmbedderLine.Ready(embedderName)
-            is EmbedderFit.DoesNotFit -> EmbedderLine.DoesNotFit(doesNotFit(fit))
+            EmbedderFit.Fits -> EmbedderLine.Ready(name)
+            is EmbedderFit.DoesNotFit -> EmbedderLine.DoesNotFit(doesNotFit(name, fit))
         }
 
-    private fun doesNotFit(fit: EmbedderFit.DoesNotFit): String {
-        val where = fit.beside?.let { "beside $it" } ?: "in the memory this phone has free"
-        val free = fit.budgetBytes?.let { ", and ${Format.size(it)} is free" }.orEmpty()
-        return "$embedderName doesn't fit $where: it needs ${Format.size(fit.needBytes)}$free."
+    private fun doesNotFit(name: String, fit: EmbedderFit.DoesNotFit): String {
+        val where = fit.beside?.let { "与 $it 共存时" } ?: "在当前可用内存中"
+        val free = fit.budgetBytes?.let { "，当前可用 ${Format.size(it)}" }.orEmpty()
+        return "$name ${where}内存不足：需要 ${Format.size(fit.needBytes)}$free。"
     }
 
     private fun mismatchLine(mismatch: Mismatch, documents: Int): MismatchLine =
         MismatchLine(
-            "This library was indexed by ${mismatch.built}, so ${mismatch.wanted} can't search it. Rebuilding " +
-                "indexes its ${count(documents, "document")} again; nothing is deleted.",
-            "Rebuild with ${mismatch.wanted}",
+            "当前知识库由 ${mismatch.built} 建立索引，${mismatch.wanted} 无法直接检索。" +
+                "重新建立索引将对全部 $documents 篇文档重新向量化，不会删除任何文档。",
+            "使用 ${mismatch.wanted} 重建索引",
         )
 
     private companion object {
         const val STOP_TIMEOUT = 5_000L
-        const val IMPORTING = "Adding a document"
-        const val REBUILDING = "Rebuilding the library"
+        const val IMPORTING = "正在添加文档"
+        const val REBUILDING = "正在重建知识库"
 
         fun row(document: DocumentInfo) =
             DocumentRow(
                 document.id,
                 document.title,
-                listOfNotNull(count(document.chunks, "passage"), document.source).joinToString(" · "),
+                listOfNotNull("${document.chunks} 个片段", document.source).joinToString(" · "),
             )
 
         fun workLine(work: LibraryWork): WorkLine? {
@@ -251,11 +262,9 @@ class LibraryViewModel(
         }
 
         fun passages(what: String, done: Int, of: Int) =
-            WorkLine("$what: $done of $of passages", if (of > 0) done.toFloat() / of else null)
-
-        fun count(n: Int, noun: String) = if (n == 1) "1 $noun" else "$n ${noun}s"
+            WorkLine("$what：$done / $of 个片段", if (of > 0) done.toFloat() / of else null)
 
         fun failure(what: String, e: Exception) =
-            "$what: ${e.message?.trimEnd('.')?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName}."
+            "$what：${e.message?.trimEnd('.')?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName}。"
     }
 }

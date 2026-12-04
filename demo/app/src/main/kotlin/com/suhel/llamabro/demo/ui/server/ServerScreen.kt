@@ -118,16 +118,15 @@ fun NewKeyDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     DemoDialog(
         NEW_KEY_TITLE,
         NEW_KEY_TEXT,
-        confirmLabel = "New key",
+        confirmLabel = "生成新密钥",
         onConfirm = onConfirm,
         onDismiss = onDismiss,
-        dismissLabel = "Cancel",
+        dismissLabel = "取消",
     )
 }
 
-internal const val NEW_KEY_TITLE = "Make a new key?"
-internal const val NEW_KEY_TEXT =
-    "Computers using the current key are disconnected, and need the new one to connect again."
+internal const val NEW_KEY_TITLE = "生成新密钥？"
+internal const val NEW_KEY_TEXT = "正在使用当前密钥的电脑将断开连接，需要输入新密钥才能重新连接。"
 
 /**
  * The Server page, stateless: the top bar and the page in its state, with Start or Stop in the bar at its foot. Nothing
@@ -145,8 +144,8 @@ fun ServerContent(
     Screen(
         topBar = {
             TopBar(
-                title = { TopBarTitle("Server") },
-                start = actions.onBack?.let { back -> { IconAction(DemoIcons.Back, "Back", onClick = back) } },
+                title = { TopBarTitle("局域网服务") },
+                start = actions.onBack?.let { back -> { IconAction(DemoIcons.Back, "返回", onClick = back) } },
             )
         },
         modifier = modifier.testTag("server_page"),
@@ -169,7 +168,7 @@ private fun Foot(page: ServerPage, actions: ServerActions) {
         is ServerPage.Off -> {
             BottomBar {
                 PrimaryButton(
-                    "Start serving",
+                    "开启服务",
                     actions.onStart,
                     Modifier.fillMaxWidth().testTag("server_start"),
                     enabled = page.chosen != null,
@@ -179,7 +178,7 @@ private fun Foot(page: ServerPage, actions: ServerActions) {
 
         is ServerPage.Starting, is ServerPage.Serving -> {
             BottomBar {
-                PrimaryButton("Stop serving", actions.onStop, Modifier.fillMaxWidth().testTag("server_stop"))
+                PrimaryButton("停止服务", actions.onStop, Modifier.fillMaxWidth().testTag("server_stop"))
             }
         }
 
@@ -193,15 +192,15 @@ private fun Foot(page: ServerPage, actions: ServerActions) {
 private fun OffPage(page: ServerPage.Off, actions: ServerActions) {
     Stack(Gap.Block) {
         Text(
-            "Serve a model to the computers on this Wi-Fi.",
+            "向同一 Wi-Fi 下的电脑提供模型服务。",
             color = LocalDemoColors.current.ink,
             style = DemoType.body,
         )
         Text(OFF_EXPLAINER, color = LocalDemoColors.current.muted, style = DemoType.bodyMedium)
     }
-    Section("Model") {
+    Section("模型") {
         if (page.models.isEmpty()) {
-            Notice("No models on this phone yet.", action = "Get a model", onAction = actions.onGetModels)
+            Notice("手机上还没有本地模型。", action = "导入模型", onAction = actions.onGetModels)
         } else {
             GroupedList(Modifier.testTag("server_models")) {
                 for (model in page.models) {
@@ -217,25 +216,24 @@ private fun OffPage(page: ServerPage.Off, actions: ServerActions) {
             }
         }
     }
-    Section("Requests at once") {
+    Section("最大并发请求数") {
         SegmentedSwitch(
             page.slotChoices.map(Int::toString),
             page.slotChoices.indexOf(page.slots),
             { actions.onSlots(page.slotChoices[it]) },
             Modifier.fillMaxWidth(),
         )
-        SectionNote("More at once split the model's context: each request can hold a shorter chat.")
+        SectionNote("并发数越高，上下文会被拆分给各个请求，单个请求可容纳的对话长度会相应减少。")
     }
 }
 
 private const val OFF_EXPLAINER =
-    "They talk to it as they would to llama-server: plain HTTP on this Wi-Fi, with a key only this page shows. " +
-        "Keep the phone on a charger while it serves."
+    "其他设备可像连接 llama-server 一样通过局域网 HTTP 访问它，需使用本页显示的密钥。建议在提供服务时连接电源。"
 
 @Composable
 private fun StartingPage(page: ServerPage.Starting) {
     Stack(Gap.Block, Modifier.testTag("server_starting")) {
-        Text("Loading ${page.name}", color = LocalDemoColors.current.ink, style = DemoType.body)
+        Text("正在加载 ${page.name}", color = LocalDemoColors.current.ink, style = DemoType.body)
         WakeHairline(active = true, progress = page.progress)
     }
 }
@@ -244,12 +242,12 @@ private fun StartingPage(page: ServerPage.Starting) {
 private fun FailedPage(page: ServerPage.Failed, actions: ServerActions) {
     Stack(Gap.Block, Modifier.testTag("server_failed")) {
         Notice(
-            "Couldn't start serving: ${page.reason.trimEnd('.')}.",
-            action = "Try again",
+            "无法启动服务：${page.reason.trimEnd('.')}。",
+            action = "重试",
             onAction = actions.onRetry,
             failure = true,
         )
-        QuietButton("Choose another model", actions.onStop)
+        QuietButton("选择其他模型", actions.onStop)
     }
 }
 
@@ -257,12 +255,12 @@ private fun FailedPage(page: ServerPage.Failed, actions: ServerActions) {
 private fun ServingPage(page: ServerPage.Serving, actions: ServerActions, tab: Int, onTab: (Int) -> Unit) {
     if (page.urls.isEmpty()) {
         Notice(
-            "No Wi-Fi address found. Guest networks often block devices from reaching each other.",
+            "未检测到 Wi-Fi 地址。访客网络通常会阻止设备之间互相访问。",
             Modifier.testTag("server_no_address"),
         )
     }
     if (!page.charging) {
-        Notice("Put the phone on a charger to serve for long.", Modifier.testTag("server_not_charging"))
+        Notice("建议连接充电器，以稳定长时间提供服务。", Modifier.testTag("server_not_charging"))
     }
     if (page.urls.isNotEmpty()) Address(page, actions)
     Key(page.key, actions)
@@ -274,14 +272,14 @@ private fun ServingPage(page: ServerPage.Serving, actions: ServerActions, tab: I
 /** Each address the server answers on, with Copy. */
 @Composable
 private fun Address(page: ServerPage.Serving, actions: ServerActions) {
-    Section("Address") {
+    Section("服务地址") {
         GroupedList(Modifier.testTag("server_urls")) {
             for (url in page.urls) {
                 row(url) {
                     ListRow(
                         url,
                         titleStyle = DemoType.code,
-                        control = { IconAction(DemoIcons.Copy, "Copy $url", { actions.onCopy(url) }, muted = true) },
+                        control = { IconAction(DemoIcons.Copy, "复制 $url", { actions.onCopy(url) }, muted = true) },
                     )
                 }
             }
@@ -291,7 +289,7 @@ private fun Address(page: ServerPage.Serving, actions: ServerActions) {
 
 @Composable
 private fun Key(key: KeyView, actions: ServerActions) {
-    Section("Key") {
+    Section("访问密钥") {
         GroupedList(Modifier.testTag("server_key")) {
             row {
                 ListRow(
@@ -299,16 +297,16 @@ private fun Key(key: KeyView, actions: ServerActions) {
                     titleStyle = DemoType.code,
                     control = {
                         Inline(Gap.Inline) {
-                            QuietButton(if (key.revealed) "Hide" else "Show", { actions.onReveal(!key.revealed) })
-                            IconAction(DemoIcons.Copy, "Copy key", { actions.onCopy(key.copy) }, muted = true)
+                            QuietButton(if (key.revealed) "隐藏" else "显示", { actions.onReveal(!key.revealed) })
+                            IconAction(DemoIcons.Copy, "复制密钥", { actions.onCopy(key.copy) }, muted = true)
                         }
                     },
                 )
             }
             row {
                 ListRow(
-                    "New key",
-                    subtitle = "Disconnects the computers using this one",
+                    "生成新密钥",
+                    subtitle = "将会断开当前已连接的电脑",
                     onClick = actions.onNewKey,
                 )
             }
@@ -319,16 +317,16 @@ private fun Key(key: KeyView, actions: ServerActions) {
 /** Live status: the model, its slots, the last request's speed and the phone's heat. */
 @Composable
 private fun Now(page: ServerPage.Serving, actions: ServerActions) {
-    Section("Now") {
+    Section("当前状态") {
         GroupedList(Modifier.testTag("server_now")) {
-            row { ListRow("Serving", trailing = page.name) }
-            row { ListRow("Requests at once", trailing = ServerFormat.busy(page.busy, page.slots)) }
-            row { ListRow("Speed", trailing = page.speed ?: "No requests yet") }
-            page.heat?.let { heat -> row { ListRow("Heat", subtitle = heat) } }
+            row { ListRow("服务模型", trailing = page.name) }
+            row { ListRow("并发请求", trailing = ServerFormat.busy(page.busy, page.slots)) }
+            row { ListRow("生成速度", trailing = page.speed ?: "暂无请求") }
+            page.heat?.let { heat -> row { ListRow("设备温度", subtitle = heat) } }
             row {
                 ListRow(
-                    "Docked view",
-                    subtitle = "Full screen and dim, for a phone on a charger",
+                    "息屏待机视图",
+                    subtitle = "全屏暗光显示，适合边充电边提供服务",
                     chevron = true,
                     onClick = actions.onDock,
                     modifier = Modifier.testTag("server_dock"),
@@ -342,7 +340,7 @@ private fun Now(page: ServerPage.Serving, actions: ServerActions) {
 @Composable
 private fun Connect(snippets: List<SnippetView>, tab: Int, onTab: (Int) -> Unit, actions: ServerActions) {
     val shown = snippets[tab.coerceIn(snippets.indices)]
-    Section("Connect") {
+    Section("连接方式") {
         ChoiceChips(snippets.map { it.tool.label }, snippets.indexOf(shown), onTab)
         CodeBlock(
             shown.shown,
@@ -355,9 +353,9 @@ private fun Connect(snippets: List<SnippetView>, tab: Int, onTab: (Int) -> Unit,
 
 @Composable
 private fun Log(rows: List<LogRow>) {
-    Section("Requests") {
+    Section("请求日志") {
         if (rows.isEmpty()) {
-            Notice("No requests yet.")
+            Notice("暂无请求记录。")
         } else {
             GroupedList(Modifier.testTag("server_log")) {
                 for (line in rows) row { ListRow(line.title, subtitle = line.line, trailing = line.status) }

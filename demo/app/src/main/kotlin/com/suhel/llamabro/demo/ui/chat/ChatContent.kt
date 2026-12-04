@@ -142,15 +142,15 @@ private fun ChatTopBar(bar: ChatBar, layout: AppLayout, actions: ChatScreenActio
             if (sidebar) {
                 IconAction(
                     DemoIcons.Menu,
-                    "Chats",
+                    "对话列表",
                     actions.onMenu,
                 )
             } else {
-                IconAction(DemoIcons.Back, "Back", actions.onBack)
+                IconAction(DemoIcons.Back, "返回", actions.onBack)
             }
         },
         end = {
-            if (sidebar) IconAction(DemoIcons.NewChat, "New chat", actions.onNewChat)
+            if (sidebar) IconAction(DemoIcons.NewChat, "新对话", actions.onNewChat)
         },
     )
 }
@@ -198,7 +198,7 @@ private fun ChatListTitle(bar: ChatBar, onSwitcher: () -> Unit) {
 @Composable
 private fun DownloadIndicator(header: ChatHeader) {
     val fraction = header.downloadFraction ?: return
-    val label = "Arriving · ${header.downloadLabel.orEmpty()}".trimEnd(' ', '·')
+    val label = "正在导入 · ${header.downloadLabel.orEmpty()}".trimEnd(' ', '·')
     Inline(Gap.Block, Modifier.testTag("download_ring")) {
         DownloadRing(fraction, label = label)
         // the ring already says it, with the time left, to a screen reader; the bar shows the percentage so that the
@@ -451,10 +451,10 @@ private fun ComposerArea(modelName: String, live: ChatLive, actions: ChatScreenA
     val draft = live.draft()
     val library = live.library()
     Stack(Gap.Block) {
-        Reveal(draft.editing) { LimitLine("Editing your message", "Cancel", actions.onCancelEdit) }
+        Reveal(draft.editing) { LimitLine("正在编辑消息", "取消", actions.onCancelEdit) }
         Composer(
             state = live.composer(),
-            placeholder = if (modelName.isEmpty()) "Message" else "Message $modelName",
+            placeholder = if (modelName.isEmpty()) "发送消息" else "向 $modelName 发送消息",
             onTextChange = actions.onText,
             onSend = actions.onSend,
             onStop = actions.onStop,
@@ -484,7 +484,7 @@ private fun PhotoRow(
     onRemove: (String) -> Unit,
 ) {
     Inline(Gap.Block, Modifier.testTag("attachments")) {
-        if (library) EdgeChip("Library", Modifier.testTag("library_on"))
+        if (library) EdgeChip("知识库", Modifier.testTag("library_on"))
         for (name in names) PhotoThumb(name, thumbnail, onRemove)
     }
 }
@@ -492,7 +492,7 @@ private fun PhotoRow(
 @Composable
 private fun PhotoThumb(name: String, thumbnail: suspend (String) -> ImageBitmap?, onRemove: (String) -> Unit) {
     val picture by produceState<ImageBitmap?>(null, name) { value = thumbnail(name) }
-    Thumbnail(picture, "Attached photo", "Remove photo", { onRemove(name) })
+    Thumbnail(picture, "已附加图片", "移除图片", { onRemove(name) })
 }
 
 /** The streaming row's content type, and its key until the reply's message id is known. */

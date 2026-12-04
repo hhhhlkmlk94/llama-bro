@@ -16,11 +16,11 @@ enum class Knob(
     val step: Float,
     val serverDefault: Float,
 ) {
-    Temperature("Temperature", "temperature", 0f, 2f, 0.05f, 0.8f),
-    TopP("Top P", "top_p", 0f, 1f, 0.05f, 0.95f),
+    Temperature("温度 (Temperature)", "temperature", 0f, 2f, 0.05f, 0.8f),
+    TopP("核采样 (Top P)", "top_p", 0f, 1f, 0.05f, 0.95f),
     TopK("Top K", "top_k", 1f, 100f, 1f, 40f),
     MinP("Min P", "min_p", 0f, 1f, 0.01f, 0.05f),
-    PresencePenalty("Presence penalty", "presence_penalty", 0f, 2f, 0.1f, 0f),
+    PresencePenalty("存在惩罚 (Presence penalty)", "presence_penalty", 0f, 2f, 0.1f, 0f),
     ;
 
     private companion object {

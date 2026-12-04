@@ -77,7 +77,7 @@ fun VoiceOverlay(vm: ChatViewModel, model: String, onLimitAction: (LimitAction) 
 }
 
 /** Upstream's conversation starts without the chat's earlier messages (D100): said once, quietly. */
-private const val FRESH_NOTE = "Voice starts fresh: it doesn't see the messages above."
+private const val FRESH_NOTE = "语音对话为全新会话：不会读取上方聊天记录。"
 
 private fun VoiceStage.view(): VoicePhase =
     when (this) {

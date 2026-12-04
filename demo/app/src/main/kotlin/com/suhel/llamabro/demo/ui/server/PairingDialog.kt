@@ -21,10 +21,10 @@ fun PairingDialog(approval: Approval, onApprove: () -> Unit, onDeny: () -> Unit)
     DemoDialog(
         PAIRING_TITLE,
         pairingText(approval.client),
-        confirmLabel = "Approve",
+        confirmLabel = "允许",
         onConfirm = onApprove,
         onDismiss = onDeny,
-        dismissLabel = "Deny",
+        dismissLabel = "拒绝",
     ) { PairingCode(approval.code) }
 }
 
@@ -34,11 +34,11 @@ fun PairingCard(approval: Approval, modifier: Modifier = Modifier) {
     DialogCard(
         PAIRING_TITLE,
         pairingText(approval.client),
-        confirmLabel = "Approve",
+        confirmLabel = "允许",
         onConfirm = {},
         onDismiss = {},
         modifier = modifier,
-        dismissLabel = "Deny",
+        dismissLabel = "拒绝",
     ) { PairingCode(approval.code) }
 }
 
@@ -54,7 +54,6 @@ private fun PairingCode(code: String) {
     )
 }
 
-internal const val PAIRING_TITLE = "Pair a computer?"
+internal const val PAIRING_TITLE = "允许电脑配对？"
 
-internal fun pairingText(client: String) =
-    "$client asks for this phone's key. Approve only if its page shows this code."
+internal fun pairingText(client: String) = "$client 请求获取此手机的服务密钥。请确认对方页面显示的配对码与此一致后再允许。"

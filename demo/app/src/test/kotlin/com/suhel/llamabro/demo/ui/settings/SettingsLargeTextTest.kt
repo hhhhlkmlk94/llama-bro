@@ -65,7 +65,7 @@ class SettingsLargeTextTest {
                 ThemeMode.Light,
             ) { SettingsHome({}, {}, SettingsRoutes("a", "b", "c", "d", "e", "f", "g", "h", "i")) }
         }
-        val titles = listOf("Default model", "Hugging Face token", "Inference", "Processor", "Memory", "Voice")
+        val titles = listOf("默认模型", "推理参数", "处理器", "内存管理", "语音")
         val tops =
             titles.map {
                 rule
@@ -76,7 +76,8 @@ class SettingsLargeTextTest {
         assertEquals(tops.sorted(), tops)
         rule.onNodeWithText("Sampling").assertDoesNotExist()
         rule.onNodeWithText("Storage").assertDoesNotExist()
-        rule.onNodeWithText("The models on this phone").assertDoesNotExist()
+        rule.onNodeWithText("Hugging Face 令牌").assertDoesNotExist()
+        rule.onNodeWithText("本机模型").assertDoesNotExist()
     }
 
     @Test fun inferenceHoldsContextThenReplyLength() {
@@ -103,7 +104,7 @@ class SettingsLargeTextTest {
                 .fetchSemanticsNode()
                 .boundsInRoot.top
         assertTrue(context < reply)
-        rule.onNodeWithText("Changing it reloads the model.", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("更改后将重新加载模型。", useUnmergedTree = true).assertExists()
     }
 
     @Test fun processorHoldsTheChipChoice() {
@@ -114,7 +115,7 @@ class SettingsLargeTextTest {
         }
         rule.onNodeWithTag("processor_settings").assertExists()
         rule.onNodeWithTag("runs_on", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("Changing it reloads the model.", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("更改后将重新加载模型。", useUnmergedTree = true).assertExists()
     }
 
     @Test fun memoryHasNoChipOrContext() {
@@ -126,7 +127,7 @@ class SettingsLargeTextTest {
         rule.onNodeWithTag("memory_settings").assertExists()
         rule.onNodeWithTag("runs_on", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithTag("context_length", useUnmergedTree = true).assertDoesNotExist()
-        rule.onNodeWithText("After you leave the app", ignoreCase = true).assertExists()
+        rule.onNodeWithText("离开应用后", ignoreCase = true).assertExists()
     }
 
     @Test fun voiceHasVoiceModeThenTheMessageBar() {
@@ -149,33 +150,31 @@ class SettingsLargeTextTest {
                 .boundsInRoot.top
         val order =
             listOf(
-                "VOICE MODE",
-                "ITS VOICE",
-                "TALKING",
-                "CAPTIONS",
-                "IN THE MESSAGE BAR",
-                "DICTATION",
+                "语音模式",
+                "音色",
+                "对话方式",
+                "实时字幕",
+                "消息输入栏",
+                "语音输入",
             ).map(::top)
         assertEquals(order.sorted(), order)
         assertEquals(order.size, order.toSet().size)
-        rule.onNodeWithText("VOICE", useUnmergedTree = true).assertDoesNotExist()
         rule
-            .onNodeWithText("Uses less memory; your turns stay as voice messages; changing it reloads the model")
+            .onNodeWithText("内存占用更低；您的语音保留为语音消息；更改后将重新加载模型")
             .assertExists()
     }
 
     private companion object {
         val SUBTITLES =
             listOf(
-                "Layout, theme and glass",
-                "Tell every chat about you",
-                "Which model new chats start with",
-                "For models that need one",
-                "Context, reply length and each model's values",
-                "Where models run: NPU, GPU or CPU",
-                "The model in memory, and when it's freed",
-                "Voice mode and dictation",
-                "Versions and licences",
+                "布局、主题与液态玻璃效果",
+                "告诉每个对话关于您的背景与偏好",
+                "新建对话默认使用的模型",
+                "上下文长度、回复长度与各模型采样参数",
+                "运行位置：NPU、GPU 或 CPU",
+                "当前加载的模型与自动释放时机",
+                "语音对话模式与语音输入",
+                "版本信息与开源许可",
             )
     }
 }

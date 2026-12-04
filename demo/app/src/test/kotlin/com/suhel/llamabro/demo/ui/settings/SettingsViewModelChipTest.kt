@@ -148,11 +148,11 @@ class SettingsViewModelChipTest {
             // loaded for the GPU on a phone with a CPU only (the fake): where it runs and why
             settings.setChip(ChipChoice.Gpu)
             host.use(swift, LoadConfig(ChipChoice.Gpu.policy))
-            eventually("the fallback") { line.value == "Running on the CPU: this phone has no GPU." }
+            eventually("the fallback") { line.value == "正在使用 CPU 运行：本设备不支持 GPU。" }
 
             // the choice changed, and the model loaded for the GPU is still in memory: when it moves
             settings.setChip(ChipChoice.Automatic)
-            eventually("the move") { line.value == "Moves to the fastest chip with the next message." }
+            eventually("the move") { line.value == "发送下一条消息时切换至最快芯片。" }
 
             host.release()
             eventually("nothing loaded") { line.value == null }

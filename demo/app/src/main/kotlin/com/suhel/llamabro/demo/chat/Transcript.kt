@@ -8,7 +8,7 @@ import com.suhel.llamabro.hub.HfModel
 
 /** The divider line for a switch to [key]. */
 internal fun switchNotice(key: HfModel, name: String, now: Long) =
-    NewMessage(MessageKind.Switch, "Switched to $name", modelKey = key.toString(), sentAt = now)
+    NewMessage(MessageKind.Switch, "已切换至 $name", modelKey = key.toString(), sentAt = now)
 
 /** Whether choosing a model now switches from another one: only once the chat has a question in it. */
 internal fun isSwitch(rows: List<StoredMessage>): Boolean = rows.any { it.kind == MessageKind.User }

@@ -24,7 +24,7 @@ class ChatViewModelServingTest : ChatViewModelFixture() {
             eventually("the serving line") { vm.limit.value?.second == LimitAction.StopServing }
             val line = checkNotNull(vm.limit.value)
             assertEquals(Limits.serving("Llama 3.2 3B", "Qwen3.5 0.8B"), line)
-            assertEquals("Stop serving", line.secondLabel)
+            assertEquals("停止服务", line.secondLabel)
 
             vm.serving.stopAndRetry()
             eventually("the reply") {
@@ -46,7 +46,7 @@ class ChatViewModelServingTest : ChatViewModelFixture() {
             served.value = swift
             assertEquals("Qwen3.5 0.8B", vm.serving.switchStopsServing(plain))
             assertEquals(
-                "Stop serving Qwen3.5 0.8B to use Llama 3.2 3B?",
+                "停止为 Qwen3.5 0.8B 提供服务并切换至 Llama 3.2 3B？",
                 stopServingTitle("Qwen3.5 0.8B", "Llama 3.2 3B"),
             )
             // the served model itself is shared, not replaced: no question

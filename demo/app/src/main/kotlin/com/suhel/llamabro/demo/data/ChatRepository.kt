@@ -313,8 +313,8 @@ internal fun titleFrom(text: String, hasImages: Boolean, isVoice: Boolean = fals
     val line =
         text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
             ?: return when {
-                isVoice -> "Voice message"
-                hasImages -> "Image"
+                isVoice -> "语音消息"
+                hasImages -> "图片"
                 else -> NEW_CHAT_TITLE
             }
     if (line.length <= TITLE_MAX_CHARS) return line

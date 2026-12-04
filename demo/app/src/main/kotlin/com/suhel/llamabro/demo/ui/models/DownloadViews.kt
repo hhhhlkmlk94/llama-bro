@@ -63,18 +63,18 @@ object DownloadViews {
                         "${Format.arrived(
                             status.bytesDone,
                             it,
-                        )} kept"
+                        )} 已保留"
                     }
                 DownloadView(
                     DownloadStage.Stopped,
                     quant,
                     fraction(status.bytesDone, total),
-                    kept?.let { "${reason.removeSuffix(".")} · $it" } ?: reason,
+                    kept?.let { "${reason.removeSuffix("。")} · $it" } ?: reason,
                 )
             }
 
             DownloadStatus.Absent -> {
-                DownloadView(DownloadStage.Waiting, quant, 0f, ahead?.let { "after $it" } ?: "Waiting to start")
+                DownloadView(DownloadStage.Waiting, quant, 0f, ahead?.let { "排在 $it 之后" } ?: "等待开始")
             }
 
             DownloadStatus.Complete -> {

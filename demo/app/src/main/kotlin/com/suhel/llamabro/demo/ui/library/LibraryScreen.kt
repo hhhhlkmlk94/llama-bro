@@ -38,19 +38,17 @@ import com.suhel.llamabro.demo.ui.Screens
 
 /** What the Library page's buttons do. */
 class LibraryActions(
-    /** Opens the system's file picker. */
     val onImport: () -> Unit = {},
-    /** Asks first, then removes the document with this id. */
     val onRemove: (String) -> Unit = {},
     val onRebuild: () -> Unit = {},
     val onGetEmbedder: () -> Unit = {},
+    val onImportEmbedder: () -> Unit = onGetEmbedder,
     val onDismissNotice: () -> Unit = {},
     val onBack: (() -> Unit)? = null,
 )
 
 /**
- * The Library page, stateful (docs/design/rag.md, the demo): the library through its view model, the system's file
- * picker and the question Remove asks. [onBack] is null where the page is a tab.
+ * The Library page, stateful (docs/design/rag.md): document import and local embedding GGUF import.
  */
 @Composable
 fun LibraryScreen(screens: Screens, onBack: (() -> Unit)?) {
@@ -58,14 +56,19 @@ fun LibraryScreen(screens: Screens, onBack: (() -> Unit)?) {
     val page by vm.page.collectAsStateWithLifecycle()
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::import) }
+    val embedderPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let(vm::importEmbedder)
+        }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     val actions =
-        remember(vm, picker, onBack) {
+        remember(vm, picker, embedderPicker, onBack) {
             LibraryActions(
                 onImport = { picker.launch(TextImport.PICKER_TYPES) },
                 onRemove = { removing = it },
                 onRebuild = vm::rebuild,
-                onGetEmbedder = vm::getEmbedder,
+                onGetEmbedder = { embedderPicker.launch(arrayOf("*/*")) },
+                onImportEmbedder = { embedderPicker.launch(arrayOf("*/*")) },
                 onDismissNotice = vm::dismissNotice,
                 onBack = onBack,
             )
@@ -83,36 +86,30 @@ fun LibraryScreen(screens: Screens, onBack: (() -> Unit)?) {
     }
 }
 
-/** "Remove <title>?": the file stays where it was, so it can be added again. */
 @Composable
 fun RemoveDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     DemoDialog(
         removeTitle(title),
         REMOVE_TEXT,
-        confirmLabel = "Remove",
+        confirmLabel = "移除",
         onConfirm = onConfirm,
         onDismiss = onDismiss,
-        dismissLabel = "Cancel",
+        dismissLabel = "取消",
         danger = true,
     )
 }
 
-internal fun removeTitle(title: String) = "Remove $title?"
+internal fun removeTitle(title: String) = "移除 $title？"
 
-internal const val REMOVE_TEXT = "Its passages leave the library. The file stays on the phone, and can be added again."
+internal const val REMOVE_TEXT = "其片段索引将从知识库中移除。原始文件仍保留在您的手机上，可随时重新添加。"
 
-/**
- * The Library page, stateless: what it is for, the embedder's state, a rebuild it needs, the work under way, why an
- * import didn't happen, and the documents; Add a document in the bar at its foot. Nothing shows before the library is
- * read ([page] null).
- */
 @Composable
 fun LibraryContent(page: LibraryPage?, actions: LibraryActions, modifier: Modifier = Modifier) {
     Screen(
         topBar = {
             TopBar(
-                title = { TopBarTitle("Library") },
-                start = actions.onBack?.let { back -> { IconAction(DemoIcons.Back, "Back", onClick = back) } },
+                title = { TopBarTitle("知识库") },
+                start = actions.onBack?.let { back -> { IconAction(DemoIcons.Back, "返回", onClick = back) } },
             )
         },
         modifier = modifier.testTag("library_page"),
@@ -120,7 +117,7 @@ fun LibraryContent(page: LibraryPage?, actions: LibraryActions, modifier: Modifi
             page?.let {
                 BottomBar {
                     PrimaryButton(
-                        "Add a document",
+                        "添加文档",
                         actions.onImport,
                         Modifier.fillMaxWidth().testTag("library_add"),
                         enabled = it.canImport,
@@ -136,16 +133,16 @@ fun LibraryContent(page: LibraryPage?, actions: LibraryActions, modifier: Modifi
 @Composable
 private fun LibraryPageContent(page: LibraryPage, actions: LibraryActions) {
     Stack(Gap.Block) {
-        Text("Your documents, searchable on this phone.", color = LocalDemoColors.current.ink, style = DemoType.body)
+        Text("在本地检索您的文档。", color = LocalDemoColors.current.ink, style = DemoType.body)
         Text(INTRO, color = LocalDemoColors.current.muted, style = DemoType.bodyMedium)
     }
     EmbedderState(page.embedder, actions)
     page.mismatch?.let { Notice(it.text, Modifier.testTag("library_mismatch"), it.action, actions.onRebuild) }
     page.work?.let { Work(it) }
-    page.notice?.let { Notice(it, Modifier.testTag("library_notice"), "OK", actions.onDismissNotice) }
-    Section("Documents") {
+    page.notice?.let { Notice(it, Modifier.testTag("library_notice"), "确定", actions.onDismissNotice) }
+    Section("文档") {
         if (page.documents.isEmpty()) {
-            Notice("No documents yet.")
+            Notice("暂无文档。")
         } else {
             Documents(page.documents, actions.onRemove, removable = page.work == null && page.mismatch == null)
         }
@@ -153,23 +150,22 @@ private fun LibraryPageContent(page: LibraryPage, actions: LibraryActions) {
 }
 
 private const val INTRO =
-    "Add text and Markdown files. Each is cut into passages and indexed here, so nothing leaves the phone. " +
-        "PDF isn't supported yet."
+    "可添加纯文本和 Markdown 文件。系统会在手机本地将其切分为片段并建立索引，数据不会离开您的设备。暂不支持 PDF。"
 
 @Composable
 private fun EmbedderState(line: EmbedderLine, actions: LibraryActions) {
     when (line) {
         is EmbedderLine.Missing -> {
             Notice(
-                "Indexing needs ${line.name}, a small model (${line.size}).",
+                "文档索引需要本地嵌入模型（GGUF 格式）。",
                 Modifier.testTag("library_get_embedder"),
-                "Get",
-                actions.onGetEmbedder,
+                "导入嵌入模型",
+                actions.onImportEmbedder,
             )
         }
 
         is EmbedderLine.Downloading -> {
-            Work(WorkLine("Getting ${line.name}", line.progress))
+            Work(WorkLine("正在导入 ${line.name}", line.progress))
         }
 
         is EmbedderLine.DoesNotFit -> {
@@ -181,7 +177,11 @@ private fun EmbedderState(line: EmbedderLine, actions: LibraryActions) {
         }
 
         is EmbedderLine.Ready -> {
-            SectionNote("Indexed with ${line.name}.")
+            SectionNote(
+                "当前索引模型：${line.name}",
+                action = "更换",
+                onAction = actions.onImportEmbedder,
+            )
         }
     }
 }
@@ -205,7 +205,7 @@ private fun Documents(documents: List<DocumentRow>, onRemove: (String) -> Unit, 
                     subtitle = document.detail,
                     end =
                         if (removable) {
-                            { IconAction(DemoIcons.Close, "Remove ${document.title}", { onRemove(document.id) }) }
+                            { IconAction(DemoIcons.Close, "移除 ${document.title}", { onRemove(document.id) }) }
                         } else {
                             null
                         },
