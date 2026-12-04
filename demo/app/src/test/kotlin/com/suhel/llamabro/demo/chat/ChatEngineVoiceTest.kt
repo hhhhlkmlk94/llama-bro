@@ -104,7 +104,7 @@ class ChatEngineVoiceTest {
             assertTrue(
                 chat.limit.value
                     ?.line
-                    ?.contains("can't hear voice messages") == true,
+                    ?.contains("无法识别语音消息") == true,
             )
             assertTrue(rows(chat).isEmpty())
         }

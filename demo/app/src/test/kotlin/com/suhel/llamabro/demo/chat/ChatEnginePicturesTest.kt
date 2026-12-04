@@ -87,7 +87,7 @@ class ChatEnginePicturesTest {
             assertTrue(
                 chat.limit.value
                     ?.line
-                    ?.contains("can't see images") == true,
+                    ?.contains("无法识别图片") == true,
             )
             assertTrue(rows(chat).isEmpty())
         }

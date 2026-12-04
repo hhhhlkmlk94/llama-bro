@@ -103,7 +103,9 @@ class ModelCardSheetTest {
         var imported = 0
         var removed = 0
         var view by mutableStateOf(onPhone)
-        showCard(view, CardActions(onImportMmproj = { imported++ }, onRemoveMmproj = { removed++ }))
+        val actions = CardActions(onImportMmproj = { imported++ }, onRemoveMmproj = { removed++ })
+        rule.setContent { DemoTheme(ThemeMode.Light) { ModelCardSheet(view, actions, onDismiss = {}) } }
+        rule.waitForIdle()
         rule.onNodeWithTag("local_files").assertExists()
         rule.onNodeWithText("主模型文件", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("Qwen3.5-4B-Q4_K_M.gguf", useUnmergedTree = true).assertExists()
@@ -111,7 +113,7 @@ class ModelCardSheetTest {
         rule.onNodeWithText("导入", useUnmergedTree = true).performClick()
         assertEquals(1, imported)
 
-        val withMmproj =
+        view =
             onPhone.copy(
                 localFiles =
                     LocalFilesView(
@@ -121,7 +123,7 @@ class ModelCardSheetTest {
                         675_000_000L,
                     ),
             )
-        showCard(withMmproj, CardActions(onImportMmproj = { imported++ }, onRemoveMmproj = { removed++ }))
+        rule.waitForIdle()
         rule.onNodeWithText("mmproj-F16.gguf · 0.7 GB", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("移除", useUnmergedTree = true).performClick()
         assertEquals(1, removed)

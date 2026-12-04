@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.ui.models
 
 import android.net.Uri
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.demo.models.Capability
 import com.suhel.llamabro.demo.models.DeviceFacts
@@ -21,6 +22,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
 import java.io.IOException
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -29,6 +31,7 @@ import kotlin.coroutines.EmptyCoroutineContext
  * `mmproj` attachment/removal, and non-chat embedder state.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
 class ModelSheetViewModelTest {
     private val hub = FakeHubCard()
     private val models = FakeModelLibrary()

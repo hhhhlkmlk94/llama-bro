@@ -44,7 +44,7 @@ class VoiceMessagesTest {
         }
 
     @Test fun aChatThatStartsWithAVoiceMessageIsTitledSo() {
-        assertEquals("Voice message", titleFrom("", hasImages = true, isVoice = true))
+        assertEquals("语音消息", titleFrom("", hasImages = true, isVoice = true))
     }
 
     @Test fun deletingTheChatDeletesItsRecordings() =

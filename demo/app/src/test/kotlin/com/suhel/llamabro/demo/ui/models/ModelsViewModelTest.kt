@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.ui.models
 
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.ImportProgress
@@ -27,6 +28,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
 import java.io.IOException
 import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
@@ -36,6 +38,7 @@ import kotlin.coroutines.EmptyCoroutineContext
  * local GGUF import + error handling, and removing models.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
 internal class ModelsViewModelTest : ModelsViewModelFixture() {
     private val localSwift = HfModel.parse("local/qwen3-5-0-8b:LOCAL")
     private val localDeep = HfModel.parse("local/qwen3-5-4b:LOCAL")

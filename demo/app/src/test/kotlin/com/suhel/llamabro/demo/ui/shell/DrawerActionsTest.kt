@@ -78,7 +78,7 @@ class DrawerActionsTest {
 
     @Test fun theDrawersActionsAreOnScreenAroundItsChats() {
         drawer(listOf(ChatSummary(1, "Portfolio bio", now, "a/b:Q4_K_M", "hello", true)), 0)
-        for (action in listOf("新建对话", "模型，本机 0 个", "知识库", "局域网服务", "设置")) {
+        for (action in listOf("新建对话", "模型, 本机 0 个", "知识库", "局域网服务", "设置")) {
             rule.onNode(inDrawer(action)).assertIsDisplayed()
         }
         rule.onNodeWithText("Llama Bro").assertIsDisplayed()
@@ -92,7 +92,7 @@ class DrawerActionsTest {
         var opened = 0
         drawer(emptyList(), 3, onModels = { opened++ })
         // one node, read once: the visible "Models" and "3 on this phone" are not separate stops
-        rule.onNode(inDrawer("模型，本机 3 个")).assertIsDisplayed().performClick()
+        rule.onNode(inDrawer("模型, 本机 3 个")).assertIsDisplayed().performClick()
         rule.onAllNodes(hasText("模型")).assertCountEquals(0)
         assertEquals(1, opened)
     }
@@ -124,7 +124,7 @@ class DrawerActionsTest {
         var opened = 0
         drawer(emptyList(), 3, onServer = { opened++ }, serving = true)
         // docs/design/server.md §3: a mode the phone is in, so the drawer says it is on
-        rule.onNode(inDrawer("Server, Serving")).assertIsDisplayed().performClick()
+        rule.onNode(inDrawer("局域网服务, 服务中")).assertIsDisplayed().performClick()
         assertEquals(1, opened)
     }
 }

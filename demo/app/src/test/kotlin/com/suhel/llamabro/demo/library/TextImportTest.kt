@@ -86,14 +86,14 @@ class TextImportTest {
         val photo = file("cat.jpg", "image/jpeg", byteArrayOf(1, 2, 3))
         val empty = file("blank.txt", "text/plain", " \n ".toByteArray())
 
-        assertEquals("Lease.pdf is a PDF: only text and Markdown files can be added for now.", refusal(pdf))
-        assertEquals("cat.jpg isn't a text or Markdown file.", refusal(photo))
-        assertEquals("blank.txt has no text.", refusal(empty))
+        assertEquals("「Lease.pdf」是 PDF 文件：目前仅支持添加纯文本和 Markdown 文件。", refusal(pdf))
+        assertEquals("「cat.jpg」不是纯文本或 Markdown 文件。", refusal(photo))
+        assertEquals("「blank.txt」没有文本内容。", refusal(empty))
     }
 
     @Test fun aFileTooLargeIsRefused() {
         val big = file("dump.txt", "text/plain", ByteArray(TextImport.MAX_BYTES + 1) { 'a'.code.toByte() })
-        assertEquals("dump.txt is larger than 8 MB.", refusal(big))
+        assertEquals("「dump.txt」大小超过 8 MB 限制。", refusal(big))
     }
 
     /** A file provider over [entries]: uri to its display name, type and bytes. */

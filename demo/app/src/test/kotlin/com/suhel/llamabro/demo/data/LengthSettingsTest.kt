@@ -85,9 +85,9 @@ class LengthSettingsTest {
     }
 
     @Test fun theContextReadsInWholeKRoundedDown() {
-        assertEquals("16k context", contextLabel(16_384))
-        assertEquals("4k context", contextLabel(4_096))
+        assertEquals("16k 上下文", contextLabel(16_384))
+        assertEquals("4k 上下文", contextLabel(4_096))
         // never more than there is
-        assertEquals("15k context", contextLabel(15_872))
+        assertEquals("15k 上下文", contextLabel(15_872))
     }
 }

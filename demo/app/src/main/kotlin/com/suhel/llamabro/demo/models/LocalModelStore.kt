@@ -2,7 +2,6 @@ package com.suhel.llamabro.demo.models
 
 import android.net.Uri
 import com.suhel.llamabro.ModelSource
-import com.suhel.llamabro.demo.chat.Thinking
 import com.suhel.llamabro.demo.data.ModelSenses
 import com.suhel.llamabro.demo.data.settings.CardSampling
 import com.suhel.llamabro.demo.data.settings.Knob
@@ -270,7 +269,7 @@ class LocalModelStore(
                 hasChatTemplate = info.chatTemplate != null,
                 takesImages = info.takesImages,
                 takesAudio = info.takesAudio,
-                thinks = Thinking.canThink(info.chatTemplate, emptyMap(), null),
+                thinks = templateSupportsThinking(info.chatTemplate),
                 parameters = info.parameters ?: Guess.namedParameters(displayName),
                 sampling = info.sampling,
                 isEmbedder = asEmbedder,
@@ -363,6 +362,9 @@ class LocalModelStore(
         private val QUANT_REGEX =
             Regex("(?<![A-Za-z0-9])(?:I?Q\\d+(?:_[A-Z0-9]+)*|BF16|F16|FP8)(?![A-Za-z0-9])", RegexOption.IGNORE_CASE)
         private val INVALID_SLUG = Regex("[^A-Za-z0-9_]+")
+
+        private fun templateSupportsThinking(template: String?): Boolean =
+            template != null && (template.contains("enable_thinking") || template.contains("<think>"))
 
         private fun stripExtension(fileName: String): String =
             if (fileName.endsWith(".gguf", ignoreCase = true)) {

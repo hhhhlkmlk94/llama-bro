@@ -125,7 +125,7 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             eventually("the limit line") {
                 vm.limit.value
                     ?.line
-                    ?.contains("can't see images") == true
+                    ?.contains("无法识别图片") == true
             }
             assertEquals("what is this?", vm.composer.value.text) // nothing was lost
             assertEquals(listOf("pic.jpg"), vm.composer.value.attachments)

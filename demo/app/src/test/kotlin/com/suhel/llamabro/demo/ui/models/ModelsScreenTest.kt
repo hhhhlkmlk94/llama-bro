@@ -166,7 +166,7 @@ class ModelsScreenTest {
         rule.onNodeWithText(MODELS_INTRO).assertIsDisplayed()
         rule.onNodeWithText("什么是模型？").performClick()
         rule.waitForIdle()
-        for (words in listOf("运行流畅", "可较好运行", "运行较慢", "超出内存限制", "不支持对话")) {
+        for (words in listOf("运行流畅", "可较好运行", "运行较慢", "超出内存限制", "不可用于对话")) {
             rule.onNodeWithText(words).assertExists()
         }
     }
@@ -187,8 +187,14 @@ class ModelsScreenTest {
     @Test
     fun backInSearchModeLeavesSearchAndNoBackWhenNull() {
         var left = 0
+        var onBack by mutableStateOf<(() -> Unit)?>(value = {})
         page = page.copy(searching = true, search = SearchView("qwen", onPhone = listOf(onPhone)))
-        show(ModelsActions(onLeaveSearch = { left++ }), onBack = {})
+        rule.setContent {
+            DemoTheme(ThemeMode.Light) {
+                ModelsScreen(page, ModelsActions(onLeaveSearch = { left++ }), onBack) { _, _, _ -> }
+            }
+        }
+        rule.waitForIdle()
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
         assertEquals(1, left)
@@ -196,7 +202,8 @@ class ModelsScreenTest {
         assertEquals(2, left)
 
         page = page.copy(searching = false)
-        show(onBack = null)
+        onBack = null
+        rule.waitForIdle()
         rule.onNode(hasContentDescription("返回")).assertDoesNotExist()
     }
 

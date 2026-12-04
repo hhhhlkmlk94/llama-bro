@@ -16,6 +16,7 @@ import com.suhel.llamabro.demo.models.ImportProgress
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.LocalImportException
 import com.suhel.llamabro.demo.models.ModelLibrary
+import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -170,11 +172,30 @@ class ModelsViewModel(
         models.library.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
     private val downloading: StateFlow<List<HfModel>?> =
-        flowOf(emptyList<HfModel>()).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
+        models.downloading.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+
+    private val libraryMakers: Flow<Map<String, String>> =
+        library
+            .filterNotNull()
+            .map { list -> list.map { it.key.repo.lowercase() }.distinct() }
+            .distinctUntilChanged()
+            .flatMapLatest { repos ->
+                if (repos.isEmpty()) {
+                    flowOf(emptyMap())
+                } else {
+                    combine(repos.map { repo -> hub.repoFacts(repo).map { repo to it.value?.maker } }) { pairs ->
+                        pairs.mapNotNull { (repo, maker) -> maker?.let { repo to Names.maker(it) } }.toMap()
+                    }
+                }
+            }.distinctUntilChanged()
 
     private val onPhoneEntries: Flow<List<ModelEntry>> =
-        library.filterNotNull().map { list ->
-            list.map { model -> ModelEntry.of(model, models.localMeta(model.key)) }
+        combine(library.filterNotNull(), libraryMakers) { list, makers ->
+            list.map { model ->
+                ModelEntry
+                    .of(model, models.localMeta(model.key))
+                    .let { it.copy(maker = it.maker ?: makers[model.key.repo.lowercase()]) }
+            }
         }
 
     val browse: StateFlow<Browse?> =

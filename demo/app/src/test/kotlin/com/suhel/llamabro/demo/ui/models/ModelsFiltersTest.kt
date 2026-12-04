@@ -1,5 +1,8 @@
 package com.suhel.llamabro.demo.ui.models
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -43,7 +46,7 @@ class ModelsFiltersTest {
 
     @Test
     fun theSheetChangesTheSortTheSizeAndSeesImagesAndResetsThem() {
-        var current = SearchFilters()
+        var current by mutableStateOf(SearchFilters())
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
                 FilterSheet(current, onFilters = { current = it(current) }, onDismiss = {})
@@ -61,7 +64,7 @@ class ModelsFiltersTest {
 
     @Test
     fun aCustomRangeValidatesBillionsInput() {
-        var current = SearchFilters()
+        var current by mutableStateOf(SearchFilters())
         val chosen = mutableListOf<SearchFilters>()
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
@@ -93,7 +96,7 @@ class ModelsFiltersTest {
 
     @Test
     fun resetInFilterSheetRestoresDefaults() {
-        var current = SearchFilters(SearchOrder.Newest, SizeFilter.Any, seesImages = true)
+        var current by mutableStateOf(SearchFilters(SearchOrder.Newest, SizeFilter.Any, seesImages = true))
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
                 FilterSheet(current, onFilters = { current = it(current) }, onDismiss = {})
