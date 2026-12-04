@@ -104,7 +104,10 @@ internal class FakeModelLibrary : ModelLibrary {
     override suspend fun removeMmproj(model: HfModel): LocalModelMeta? {
         removedMmproj += model
         val updated = localMetas[model]?.copy(mmprojFileName = null, mmprojBytes = 0L, takesImages = false)
-        if (updated != null) localMetas[model] = updated
+        if (updated != null) {
+            localMetas[model] = updated
+            shelf.value = shelf.value?.map { row -> if (row.key == model) row.copy(readerBytes = 0L) else row }
+        }
         return updated
     }
 

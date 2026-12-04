@@ -61,8 +61,8 @@ fun runsOnLine(ready: HostState.Ready?, chosen: ChipChoice, replying: Boolean): 
     // already on the chip chosen (Auto landed there): nothing moves for the person, though the model still reloads
     // under the new choice, since Prefer and Auto fall back in different orders
     if (chosen.kind == report.device) return null
-    val target = chosen.kind?.label ?: "最快芯片"
-    return if (replying) "本条回复完成后切换至 $target。" else "发送下一条消息时切换至 $target。"
+    val target = chosen.kind?.label?.let { " $it" } ?: "最快芯片"
+    return if (replying) "本条回复完成后切换至$target。" else "发送下一条消息时切换至$target。"
 }
 
 /**

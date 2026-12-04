@@ -212,6 +212,9 @@ class ChatViewModelTest : ChatViewModelFixture() {
             eventually("the note") { vm.limit.value?.dismissible == true }
             vm.notes.close(vm.limit.value)
             eventually("closed") { vm.limit.value == null }
+            eventually("the first reply finished") {
+                vm.handle.messages.value.isNotEmpty() && vm.handle.messages.value.all { it.state == MessageState.Done }
+            }
 
             // a line the chat waits on has no close button, and closing does nothing to it
             fake.failLoad(LlamaBroException.ModelLoadFailed.Reason.Other, "the file is corrupt", times = 100)
